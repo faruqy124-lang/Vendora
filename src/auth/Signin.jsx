@@ -95,7 +95,7 @@ const Signin = () => {
         {<LeftContent />}
 
           {/* <!-- RIGHT PANEL: Interactive Form --> */}
-          <div className="form-panel">
+                              <div className="form-panel  animate-slide-down">
             <div>
               {/* <!-- Top Navigation Header --> */}
               <div className="top-nav">
