@@ -1,22 +1,43 @@
 import { Link, useNavigate } from "react-router";
 import logo from "../assets/logo.png";
 import "./Auth.css";
-import { FaApple, FaArrowLeft, FaEye, FaGoogle } from "react-icons/fa";
+import {
+  FaApple,
+  FaArrowLeft,
+  FaEye,
+  FaEyeSlash,
+  FaGoogle,
+} from "react-icons/fa";
 import { useState } from "react";
 import api from "../services/Api";
 import LeftContent from "./LeftContent";
+import { useAuth } from "../content/Auth.content";
 
 const Signin = () => {
+  const [role, setRole] = useState("user");
+
+  const [businessName, setBusinessName] = useState("");
+  const [businessAddress, setbusinessAddress] = useState("");
+  const [vehicleType, setVehicleType] = useState("");
+  const [licenseNumber, setlicenseNumber] = useState("");
+
   const [firstName, setfirstName] = useState("");
   const [lastName, setlastName] = useState("");
   const [email, setemail] = useState("");
   const [phoneNo, setphoneNo] = useState("");
   const [password, setpassword] = useState("");
 
+  const [isloading, setisloading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const navigate = useNavigate();
+  const { setUser } = useAuth();
 
   const handelSubmit = async (e) => {
     e.preventDefault();
+
+    if (isloading) return; // Prevent multiple clicks while loading
+    setisloading(true);
 
     if (!firstName.trim()) {
       return; // Stop here. The JSX will show the error because submitted is now true.
@@ -39,8 +60,10 @@ const Signin = () => {
       email,
       phoneNo,
       password,
+      role,
+      ...(role === "vendor" && { businessName, businessAddress }),
+      ...(role === "rider" && { vehicleType, licenseNumber }),
     };
-    // setuser(userData);
 
     try {
       console.log("2. about to call api.post");
@@ -49,15 +72,35 @@ const Signin = () => {
 
       console.log(res.data);
 
-      // localStorage.setItem("user", JSON.stringify(res.data));
+      const newUser = res.data.data;
+      if (newUser) {
+        setUser(newUser);
+        localStorage.setItem("user", JSON.stringify(newUser));
+      }
 
-      navigate("/dashboard", { state: { userData: res.data } });
+      setTimeout(() => {
+        navigate("/dashboard", {
+          state: { userData: res.data, replace: true },
+        });
+      }, 1500);
     } catch (err) {
       console.log("FAILED:", err.response?.status, err.response?.data);
+    } finally {
+      setisloading(false);
     }
   };
 
-  const [trimmedFirst, trimmedLast] = [firstName.trim(), lastName.trim()];
+  const [
+    trimmedFirst,
+    trimmedLast,
+    trimmedBusinessName,
+    trimmedBusinessAddress,
+  ] = [
+    firstName.trim(),
+    lastName.trim(),
+    businessName.trim(),
+    businessAddress.trim(),
+  ];
 
   let FirstNameError =
     trimmedFirst.length > 0 && trimmedFirst.length < 3
@@ -77,25 +120,72 @@ const Signin = () => {
     LastNameError = "First name cannot contain numbers";
   }
 
+  let bussinessNameError =
+    trimmedBusinessName.length > 0 && trimmedBusinessName.length < 3
+      ? "Business name must be at least 3 characters"
+      : "";
+
+  if (/\d/.test(trimmedBusinessName)) {
+    bussinessNameError = "Business name cannot contain numbers";
+  }
+
+  let businessAddressError =
+    trimmedBusinessAddress.length > 0 && trimmedBusinessAddress.length < 3
+      ? "Business address must be at least 3 characters"
+      : "";
+
+  if (/\d/.test(trimmedBusinessAddress)) {
+    businessAddressError = "Business address cannot contain numbers";
+  }
+
   const trimmedPhone = phoneNo.trim();
   const trimmedEmail = email.trim();
 
-  const PhoneError =
-    trimmedPhone.length === 0 ? "Phone number is required" : "";
-  const EmailError = trimmedEmail.length === 0 ? "Email is required" : "";
-  const PasswordError =
-    password.length > 0 && password.length < 6
-      ? "Password must be atleast 6"
-      : "";
+  let PhoneError = "";
+  if (trimmedPhone.length === 0) {
+    PhoneError = "";
+  } else if (trimmedPhone.length < 11) {
+    PhoneError = "Phone number must be 11 digits";
+  } else if (trimmedPhone.length > 11) {
+    PhoneError = "Phone number must not be greater than 11 digits";
+  } else {
+    PhoneError = ""; // This means exactly 11 digits were typed. No error!
+  }
 
+  let EmailError = "";
+
+  if (trimmedEmail.length === 0) {
+    EmailError = "";
+  } else if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
+    EmailError = "Please enter a valid email address";
+  } else {
+    EmailError = ""; // Email is perfect
+  }
+
+  const trimedPassword = password.trim();
+  let PasswordError = "";
+
+  if (trimedPassword.length === 0) {
+    PasswordError = "";
+  } else if (trimedPassword.length < 8) {
+    PasswordError = "Password must be at least 8 characters";
+  } else if (!/[A-Z]/.test(trimedPassword)) {
+    PasswordError = "Password must contain an uppercase letter";
+  } else if (!/[a-z]/.test(trimedPassword)) {
+    PasswordError = "Password must contain a lowercase letter";
+  } else {
+    PasswordError = ""; // Password is strong!
+  }
   return (
     <>
-      <div className="container-body">
+      <title>VENDORA — Sign Up</title>
+
+      <div className="container-body animate-slide-down">
         <div className="login-container">
-        {<LeftContent />}
+          {<LeftContent role={role} key={role} />}
 
           {/* <!-- RIGHT PANEL: Interactive Form --> */}
-                              <div className="form-panel  animate-slide-down">
+          <div className="form-panel  animate-slide-down">
             <div>
               {/* <!-- Top Navigation Header --> */}
               <div className="top-nav">
@@ -112,28 +202,44 @@ const Signin = () => {
                   Back to Home
                 </Link>
               </div>
-
-              {/* <!-- Form Heading --> */}
-              <div className="form-header">
-                <h1 className="form-title">Create Your Account.</h1>
+              <div key={role} className="form-header animate-slide-down">
+                <h1 className="form-title">
+                  {role === "user" && "Create Your Account."}
+                  {role === "vendor" && "Become a Vendor."}
+                  {role === "rider" && "Join as a Rider."}
+                </h1>
                 <p className="form-subtitle">
-                  Join vendora and start you your jounery as a user.
+                  {role === "user" &&
+                    "Join Vendora and start your shopping journey."}
+                  {role === "vendor" &&
+                    "Set up your store and start selling today."}
+                  {role === "rider" && "Sign up to deliver packages and earn."}
                 </p>
               </div>
 
-              {/* <!-- Segmented Role Action Pills --> */}
               <div className="pill-group">
-                <button className="pill-btn active" id="pillShop">
+                <button
+                  type="button"
+                  className={`pill-btn ${role === "user" ? "active" : ""}`}
+                  onClick={() => setRole("user")}
+                >
                   Shopping
                 </button>
-                <button className="pill-btn" id="pillSell">
+                <button
+                  type="button"
+                  className={`pill-btn ${role === "vendor" ? "active" : ""}`}
+                  onClick={() => setRole("vendor")}
+                >
                   Vendor
                 </button>
-                <button className="pill-btn" id="pillDeliver">
+                <button
+                  type="button"
+                  className={`pill-btn ${role === "rider" ? "active" : ""}`}
+                  onClick={() => setRole("rider")}
+                >
                   Rider
                 </button>
               </div>
-              <form></form>
               {/* <!-- LoginForm --> */}
               <form id="loginForm" onSubmit={handelSubmit}>
                 {/* Input user name */}
@@ -212,10 +318,81 @@ const Signin = () => {
                   </div>
                 </div>
 
+                {/* 👇 This only shows up if they click "Vendor" */}
+                {role === "vendor" && (
+                  <div>
+                    <div className="floating-group">
+                      <input
+                        type="text"
+                        className="floating-input"
+                        placeholder=" "
+                        required
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                      />
+                      <label className="floating-label">
+                        Business / Store Name
+                      </label>
+                      {bussinessNameError && (
+                        <ul className="outlog">{bussinessNameError}</ul>
+                      )}
+                    </div>
+
+                    <div className="floating-group">
+                      <input
+                        type="text"
+                        className="floating-input"
+                        placeholder=" "
+                        required
+                        value={businessAddress}
+                        onChange={(e) => setbusinessAddress(e.target.value)}
+                      />
+                      <label className="floating-label">Business Address</label>
+                      {businessAddressError && (
+                        <ul className="outlog">{businessAddressError}</ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/*  This only shows up if they click "Rider" */}
+                {role === "rider" && (
+                  <div>
+                    <div className="floating-group">
+                      <select
+                        className="floating-input"
+                        required
+                        value={vehicleType}
+                        onChange={(e) => setVehicleType(e.target.value)}
+                      >
+                        <option value="" disabled>
+                          Select vehicle type
+                        </option>
+                        <option value="Motorcycle">Motorcycle</option>
+                        <option value="Bicycle">Bicycle</option>
+                        <option value="Car">Car</option>
+                        <option value="Van">Van</option>
+                        <option value="Truck">Truck</option>
+                      </select>
+                    </div>
+                    <div className="floating-group">
+                      <input
+                        type="text"
+                        className="floating-input"
+                        placeholder=" "
+                        required
+                        value={licenseNumber}
+                        onChange={(e) => setlicenseNumber(e.target.value)}
+                      />
+                      <label className="floating-label">Licences Number</label>
+                    </div>
+                  </div>
+                )}
+
                 {/* <!-- Password Floating Group --> */}
                 <div className="floating-group">
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     id="passwordInput"
                     className="floating-input"
                     placeholder=" "
@@ -230,17 +407,24 @@ const Signin = () => {
                   <button
                     type="button"
                     className="input-icon-btn"
-                    aria-label="Toggle Password Visibility"
+                    aria-label={
+                      showPassword ? "Hide Password" : "Show Password"
+                    }
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)} // <-- add this
                   >
-                    {<FaEye className="eye-icon" />}
+                    {showPassword ? (
+                      <FaEyeSlash className="eye-icon" />
+                    ) : (
+                      <FaEye className="eye-icon" />
+                    )}
                   </button>
                 </div>
 
-                <div className="divider">
+                {/* <div className="divider">
                   <span>Or with email</span>
                 </div>
 
-                {/* <!-- Social Quick Logins --> */}
                 <div className="social-group">
                   <button className="btn-social" type="button">
                     {<FaGoogle />}
@@ -250,13 +434,36 @@ const Signin = () => {
                     {<FaApple />}
                     Apple
                   </button>
-                </div>
+                </div> */}
 
                 {/* <!-- Submit Button --> */}
-                <button type="submit" className="btn-submit" id="btnSubmit">
-                  <span id="btnText">Create Account</span>
+                <button
+                  type="submit"
+                  key={role}
+                  className="btn-submit animate-slide-down"
+                  disabled={isloading}
+                  id="btnSubmit"
+                >
+                  {isloading ? (
+                    <>
+                      <span className="spinner"></span>
+                      {role === "user" && "Creating Account"}
+                      {role === "vendor" && "Opening Store"}
+                      {role === "rider" && "Submitting Application"}
+                    </>
+                  ) : (
+                    <span id="btnText">
+                      {role === "user" && "Create Account"}
+                      {role === "vendor" && "Open Store"}
+                      {role === "rider" && "Apply to Ride"}
+                    </span>
+                  )}
                 </button>
               </form>
+
+              <div className="form-footers">
+                Already have an account <Link to="/login">Login</Link>
+              </div>
             </div>
           </div>
         </div>

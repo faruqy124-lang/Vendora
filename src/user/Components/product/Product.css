@@ -1,0 +1,384 @@
+/* =========================================================
+   Vendor Store — styles for the CURRENT JSX only
+   (catalog controls + product grid + product card + toast)
+   ========================================================= */
+
+/* --- 1. Local theme -------------------------------------- */
+.vs-page {
+  --purple: #3525cd;
+  --card: #ffffff;
+  --line: #e6e6ee;
+  --text: #1a1c1c;
+  --muted: #5a5a6b;
+  --bg-soft: #f3f3f7;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--text);
+}
+
+/* --- 2. Tiny helpers ------------------------------------- */
+.vs-mono-sm {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.vs-primary {
+  color: var(--purple);
+}
+
+.vs-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.vs-card {
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* --- 3. Buttons (used by Add to Cart) -------------------- */
+.vs-btn {
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  font: 500 12px/1 inherit;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    opacity 0.15s,
+    transform 0.1s;
+}
+.vs-btn:active {
+  transform: scale(0.98);
+}
+.vs-btn--primary {
+  background: var(--purple);
+  color: #fff;
+}
+.vs-btn--primary:hover {
+  opacity: 0.92;
+}
+.vs-btn--block {
+  width: 100%;
+}
+
+/* --- 4. Catalog controls (tabs, search, sort) ------------ */
+.vs-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vs-catalog__controls {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vs-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.vs-tab {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: 500 12px/1 inherit;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vs-tab:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+.vs-tab.is-active {
+  background: var(--purple);
+  color: #fff;
+}
+
+.vs-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .vs-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.vs-search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+.vs-search__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.vs-search__input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f7fa;
+  font: 13px/1 inherit;
+  outline: none;
+}
+.vs-search__input:focus {
+  border-color: var(--purple);
+  background: #fff;
+}
+
+.vs-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vs-sort__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.vs-sort__select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f7fa;
+  font: 12px/1 inherit;
+  outline: none;
+}
+
+.vs-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 2rem;
+}
+
+/* --- 5. Product grid (4 cols on desktop) ----------------- */
+.vs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .vs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .vs-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* --- 6. Product card ------------------------------------- */
+.vs-product {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s;
+}
+.vs-product:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.vs-product__image-wrap {
+  position: relative;
+  height: 220px;
+  background: #eee;
+  overflow: hidden;
+}
+.vs-product__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.vs-product:hover .vs-product__image {
+  transform: scale(1.04);
+}
+
+.vs-product__badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vs-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.vs-badge--primary {
+  background: var(--purple);
+  color: #fff;
+}
+.vs-badge--secondary {
+  background: #d0e1fb;
+  color: #54647a;
+}
+.vs-badge--surface {
+  background: #e8e8e8;
+  color: var(--text);
+}
+.vs-badge--discount {
+  background: #fff;
+  color: #ba1a1a;
+  text-transform: none;
+}
+
+.vs-product__escrow {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.vs-product__body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vs-product__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.vs-product__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+}
+
+.vs-product__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.vs-product__desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 32px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.vs-product__stock {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--purple);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vs-product__footer {
+  padding: 0 16px 16px;
+}
+.vs-product__price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.vs-product__price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: "JetBrains Mono", monospace;
+}
+.vs-product__price strong {
+  font-size: 17px;
+}
+.vs-product__price s {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --- 7. Toast -------------------------------------------- */
+.vs-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #2f3131;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translateY(120px);
+  pointer-events: none;
+  transition: all 0.3s;
+}
+.vs-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.vs-toast strong {
+  display: block;
+  font-size: 13px;
+}
+.vs-toast p {
+  margin: 0;
+  font-size: 12px;
+  color: #cfcfda;
+}

@@ -1,0 +1,19 @@
+.classic-loader {
+  border-style: solid;
+  border-radius: 50%;
+  animation: classic-spin 0.9s linear infinite;
+}
+
+@keyframes classic-spin {
+  to { transform: rotate(360deg); }
+}
+.full-page-loader {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #64748b;
+  font-size: 14px;
+}

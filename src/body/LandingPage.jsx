@@ -5,6 +5,7 @@ export const BodyContent = () => {
   return (
     <>
       <main>
+        <title>Vendora</title>
         <section className="hero" id="home">
           <div className="container hero-grid">
             <div className="hero-content">

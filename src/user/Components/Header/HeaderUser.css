@@ -12,11 +12,11 @@
   transition: var(--transition);
 }
 .nav-container-set {
-  display: grid;
+  display: flex;
   width: 100%;
-  grid-template-columns: 2fr 1fr;
   gap: 10px;
   align-items: center;
+  justify-content: end;
   padding: 10px;
 }
 .header-dashboard-search {
@@ -59,7 +59,7 @@
 }
 .header-search {
   display: flex;
-  width: 100%;
+  /* width: 100%; */
   justify-content: center;
   align-items: center;
 }
@@ -75,9 +75,37 @@
 .icon-badge-btn {
   position: relative;
 }
-.logoDash{
+.logoDash {
   display: none;
 }
+.user-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--navy);
+  font-weight: bolder;
+}
+.user-name {
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 15px;
+}
+.user-email {
+  color: var(--text-color-light);
+}
+.user-details {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  font-size: 12px;
+  color: gray;
+}
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 @media (max-width: 1024px) {
 }
 

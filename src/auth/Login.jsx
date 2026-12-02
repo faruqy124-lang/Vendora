@@ -1,42 +1,71 @@
 import { Link, useNavigate } from "react-router";
 import logo from "../assets/logo.png";
 import "./Auth.css";
-import { FaApple, FaArrowLeft, FaEye, FaGoogle } from "react-icons/fa";
+import { FaApple, FaArrowLeft, FaEye, FaEyeSlash, FaGoogle } from "react-icons/fa";
 import { useState } from "react";
 import api from "../services/Api";
 import LeftContent from "./LeftContent";
+import { useAuth } from "../content/Auth.content";
 
-const Login = () => {
+const Login = ({ role }) => {
   const [email, setemail] = useState("");
   const [password, setpassword] = useState("");
+  const [isloading, setisloading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
+  const { setUser } = useAuth();
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    const userData = {
-      email,
-      password,
-    };
+
+    if (isloading) return;
+    setisloading(true);
 
     try {
-      console.log("operation beings");
-      const res = await api.post("/LoginUser", userData);
-      console.log(res.status);
+      const res = await api.post("/LoginUser", { email, password });
 
-      // localStorage.setItem("token", res.data.token);
-      // localStorage.setItem("user", JSON.stringify(res.data)); // Save just the user object!
-      navigate("/dashboard");
+      const loadMessage = location.state?.message;
+
+      console.log(loadMessage);
+
+      const user = res.data.data; // { _id, firstName, email }
+      if (!user) {
+        console.log("No user in response");
+        return;
+      }
+      setUser(user);
+
+      localStorage.setItem("user", JSON.stringify(user));
+      const routes = {
+        user: "/dashboard",
+        vendor: "/vendor/dashboard",
+        rider: "/rider/dashboard",
+        admin: "/admin/dashboard",
+      };
+      setTimeout(() => {
+        navigate(
+          routes[user.role] || "/dashboard",
+          { replace: true },
+          {
+            state: { message: "Login successful!" },
+          },
+        );
+      }, 1500);
     } catch (error) {
       console.log(error);
+    } finally {
+      setisloading(false); // button works again after an error
     }
   };
 
   return (
     <>
-      <div className="container-body">
+      <title>VENDORA — Login</title>
+
+      <div className="container-body animate-slide-down">
         <div className="login-container">
-        {<LeftContent />}
+          {<LeftContent pageType="Flogin" />}
 
           {/* <!-- RIGHT PANEL: Interactive Form --> */}
           <div className="form-panel">
@@ -89,7 +118,7 @@ const Login = () => {
                 {/* <!-- Password Floating Group --> */}
                 <div className="floating-group">
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     id="passwordInput"
                     className="floating-input"
                     placeholder=" "
@@ -106,9 +135,13 @@ const Login = () => {
                   <button
                     type="button"
                     className="input-icon-btn"
-                    aria-label="Toggle Password Visibility"
+                    aria-label={
+                      showPassword ? "Hide Password" : "Show Password"
+                    }
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)} // <-- add this
                   >
-                    {<FaEye className="eye-icon" />}
+                  {showPassword ? <FaEyeSlash className="eye-icon" /> : <FaEye className="eye-icon" />}
                   </button>
                 </div>
 
@@ -140,17 +173,27 @@ const Login = () => {
                 </div>
 
                 {/* <!-- Submit Button --> */}
-                <button type="submit" className="btn-submit">
-                  <span id="btnText">Log in</span>
-                  <div className="spinner" id="btnSpinner"></div>
+                <button
+                  type="submit"
+                  className="btn-submit"
+                  disabled={isloading}
+                  id="btnSubmit"
+                >
+                  {isloading ? (
+                    <>
+                      <span className="spinner"></span>
+                      Logging in
+                    </>
+                  ) : (
+                    <span id="btnText">Log in</span>
+                  )}
                 </button>
               </form>
             </div>
 
             {/* <!-- Footer Signup Switch --> */}
-            <div className="form-footer">
-              Don't have an account?{" "}
-              <a href="index.html#shop">Create one here</a>
+            <div className="form-footers">
+              Don't have an account? <Link to="/signup">Create one here</Link>
             </div>
           </div>
         </div>

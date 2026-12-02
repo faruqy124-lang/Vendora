@@ -105,7 +105,8 @@
   gap: 16px;
 }
 
-.cart-btn {
+.cart-btn,
+ .user-initials {
   position: relative;
   background: var(--bg-light);
   border: 1px solid var(--border-color);

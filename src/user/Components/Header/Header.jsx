@@ -1,13 +1,25 @@
 import { FaHeart, FaSearch, FaShoppingCart } from "react-icons/fa";
 import "./HeaderUser.css";
-import logo from '../../../assets/logo2.png';
+import logo from "../../../assets/logo2.png";
+import { useAuth } from "../../../content/Auth.content";
 
 const Header = () => {
+  const { user } = useAuth();
+
+  // Don't redirect here. Don't read localStorage.
+  // Parent routes already guarantee user exists.
+  if (!user) return null;   // render nothing; RoleRoute will handle redirect
+
+  const displayName = user.firstName || "Guest";
+  const initials = user.firstName ? user.firstName[0].toUpperCase() : "G";
+  const displayEmail = user.email || "—";
+  const role = user.role || "user";
+
   return (
     <header className="header-dashboard">
       <div className="nav-container-set">
         <div className="header-search">
-          <div className=" logoDash" >
+          <div className="logoDash">
             <img src={logo} alt="Vendora Logo" className="logo" />
           </div>
           <div className="input-setting">
@@ -27,15 +39,18 @@ const Header = () => {
             <FaHeart className="icon" />
             <span className="cart-count">0</span>
           </button>
-
           <button className="cart-btn" aria-label="View Cart">
             <FaShoppingCart className="icon" />
             <span className="cart-count">0</span>
           </button>
-
           <div className="user-profile">
             <div className="user-info">
-              <span className="user-role">Lagos, NG</span>
+              <span className="user-initials">{initials}</span>
+              <div className="user-details">
+                <span className="user-name">{displayName}</span>
+                <span className="user-email">{displayEmail}</span>
+                <span className="user-email">{role}</span>
+              </div>
             </div>
           </div>
         </div>

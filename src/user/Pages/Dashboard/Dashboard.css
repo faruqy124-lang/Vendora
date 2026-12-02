@@ -29,92 +29,16 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-
-
 .content-section {
   margin-top: 15px;
   margin-left: 270px;
-  padding: 1.5rem;
 }
 .main-wrapper {
   background-color: var(--bg-soft);
   border-top-left-radius: var(--radius-lg);
   transition: margin-left var(--transition-normal);
-}
-
-/* ==========================================================================
-       6. DASHBOARD COMPONENTS (Hero, Filter, Grid)
-       ========================================================================== */
-/* Hero Banner */
-.hero-banner {
-  background: linear-gradient(135deg, #06152f 0%, var(--navy-light) 100%);
-  color: white;
-  border-radius: 20px;
-  padding: 30px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.hero-banner::after {
-  content: "";
-  position: absolute;
-  right: -50px;
-  bottom: -50px;
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, var(--royal) 0%, transparent 70%);
-  opacity: 0.5;
-  border-radius: 50%;
-}
-
-.hero-content {
-  max-width: 600px;
-  z-index: 1;
-}
-
-.hero-tag {
-  display: inline-block;
-  background-color: rgba(0, 207, 255, 0.15);
-  color: var(--secondary);
-  padding: 0.3rem 0.8rem;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  margin-bottom: 0.75rem;
-  border: 1px solid rgba(0, 207, 255, 0.3);
-}
-
-.hero-title {
-  font-weight: 700;
-  /* line-height: 1.25; */
-  margin-bottom: 0.5rem;
-}
-
-.hero-desc {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.hero-btn {
-  background-color: var(--royal);
-  color: #ffff;
-  padding: 0.65rem 1.4rem;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition:
-    background-color var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.hero-btn:hover {
-  background-color: #0056d6;
-  transform: translateY(-2px);
+  padding: 10px;
+  border-radius: 10px;
 }
 
 /* Category Filter Pills */
@@ -187,17 +111,14 @@ input:focus-visible {
        ========================================================================== */
 
 @media (max-width: 1024px) {
-
 }
 
 @media (max-width: 768px) {
-    body{
-            padding: 10px;
-    overflow: hidden;
-    }
+  body {
+    padding: 10px;
+  }
 
-    .content-section{
-        margin:10px;
-    }
-
+  .content-section {
+    margin: 10px;
+  }
 }
