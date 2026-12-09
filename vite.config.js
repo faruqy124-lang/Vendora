@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:5005",
+        target: "https://vendora-backend-1-vtyi.onrender.com",
         changeOrigin: true
       },
     },
