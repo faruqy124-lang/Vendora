@@ -7,13 +7,26 @@ import {
   FaEye,
   FaEyeSlash,
   FaGoogle,
+  FaBicycle,
+  FaCarSide,
+  FaMotorcycle,
+  FaShuttleVan,
+  FaTruck,
 } from "react-icons/fa";
 import { useState } from "react";
 import api from "../services/Api";
 import LeftContent from "./LeftContent";
 import { useAuth } from "../content/Auth.content";
+import { getApiErrorMessage, useToast } from "../components/ToastNotifications";
 
 const Signin = () => {
+  const vehicleOptions = [
+    { name: "Motorcycle", detail: "Quick city deliveries", Icon: FaMotorcycle },
+    { name: "Bicycle", detail: "Short local routes", Icon: FaBicycle },
+    { name: "Car", detail: "Comfortable everyday trips", Icon: FaCarSide },
+    { name: "Van", detail: "Room for larger orders", Icon: FaShuttleVan },
+    { name: "Truck", detail: "For larger deliveries", Icon: FaTruck },
+  ];
   const [role, setRole] = useState("user");
 
   const [businessName, setBusinessName] = useState("");
@@ -32,9 +45,15 @@ const Signin = () => {
 
   const navigate = useNavigate();
   const { setUser } = useAuth();
+  const showToast = useToast();
 
   const handelSubmit = async (e) => {
     e.preventDefault();
+
+    if (role === "rider" && !vehicleType) {
+      showToast("Please select a vehicle type.", "warning");
+      return;
+    }
 
     if (isloading) return; // Prevent multiple clicks while loading
     setisloading(true);
@@ -85,6 +104,7 @@ const Signin = () => {
       }, 1500);
     } catch (err) {
       console.log("FAILED:", err.response?.status, err.response?.data);
+      showToast(getApiErrorMessage(err), "error");
     } finally {
       setisloading(false);
     }
@@ -357,23 +377,27 @@ const Signin = () => {
 
                 {/*  This only shows up if they click "Rider" */}
                 {role === "rider" && (
-                  <div>
-                    <div className="floating-group">
-                      <select
-                        className="floating-input"
-                        required
-                        value={vehicleType}
-                        onChange={(e) => setVehicleType(e.target.value)}
-                      >
-                        <option value="" disabled>
-                          Select vehicle type
-                        </option>
-                        <option value="Motorcycle">Motorcycle</option>
-                        <option value="Bicycle">Bicycle</option>
-                        <option value="Car">Car</option>
-                        <option value="Van">Van</option>
-                        <option value="Truck">Truck</option>
-                      </select>
+                  <div className="rider-registration">
+                    <div className="vehicle-picker">
+                      <div className="vehicle-picker__heading">
+                        <span className="vehicle-picker__title">Choose your vehicle</span>
+                        <span className="vehicle-picker__hint">Select one option</span>
+                      </div>
+                      <div className="vehicle-picker__grid">
+                        {vehicleOptions.map(({ name, detail, Icon }) => (
+                          <button
+                            key={name}
+                            type="button"
+                            className={`vehicle-card${vehicleType === name ? " is-selected" : ""}`}
+                            aria-pressed={vehicleType === name}
+                            onClick={() => setVehicleType(name)}
+                          >
+                            <Icon className="vehicle-card__icon" aria-hidden="true" />
+                            <span className="vehicle-card__name">{name}</span>
+                            <span className="vehicle-card__detail">{detail}</span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <div className="floating-group">
                       <input
@@ -396,6 +420,7 @@ const Signin = () => {
                     id="passwordInput"
                     className="floating-input"
                     placeholder=" "
+                    autoComplete="new-password"
                     required
                     value={password}
                     onChange={(e) => setpassword(e.target.value)}

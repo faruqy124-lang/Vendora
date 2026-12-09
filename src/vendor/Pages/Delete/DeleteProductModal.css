@@ -1,0 +1,326 @@
+/* =========================================================
+   Delete Product Modal — plain CSS, flat structure
+   ========================================================= */
+
+/* --- 1. Theme Variables ---------------------------------- */
+.dp-overlay {
+  --purple: #4f46e5; /* Slightly lighter purple matching the modal screenshot */
+  --red-bg: #fef2f2;
+  --red-text: #dc2626;
+  --red-hover: #b91c1c;
+  --line: #e5e7eb;
+  --text-main: #111827;
+  --text-muted: #6b7280;
+  --bg-soft: #f9fafb;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--text-main);
+}
+
+/* --- 2. Modal Container ---------------------------------- */
+.dp-modal {
+  width: 100%;
+  max-width: 540px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: dp-fade-in 0.2s ease-out;
+}
+
+@keyframes dp-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- 3. Header ------------------------------------------- */
+.dp-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+
+.dp-header__icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--red-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dp-header__text h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.dp-header__text p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dp-close-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.dp-close-btn:hover {
+  background: var(--bg-soft);
+  color: var(--text-main);
+}
+
+/* --- 4. Body --------------------------------------------- */
+.dp-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Product Preview */
+.dp-product-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dp-product-img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  flex-shrink: 0;
+}
+
+.dp-product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dp-product-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dp-product-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", monospace;
+}
+
+.dp-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dp-badge--active {
+  background: #eef2ff;
+  color: var(--purple);
+  border: 1px solid #e0e7ff;
+}
+
+/* Safeguard Check */
+.dp-section-title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.dp-check-list {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dp-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.dp-check-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.dp-check-item strong {
+  font-weight: 600;
+}
+
+.dp-check-item:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Compliance Note */
+.dp-compliance-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dp-compliance-note p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Confirmation Input */
+.dp-confirm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dp-confirm-label {
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.dp-text-red {
+  color: var(--red-text);
+}
+
+.dp-confirm-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.dp-confirm-input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+/* --- 5. Footer ------------------------------------------- */
+.dp-footer {
+  padding: 16px 24px;
+  background: var(--bg-soft);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dp-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: 500 13px/1 inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.dp-btn--outline {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--text-main);
+}
+
+.dp-btn--outline:hover {
+  background: var(--bg-soft);
+}
+
+.dp-btn--danger {
+  background: var(--red-text);
+  border: 1px solid var(--red-text);
+  color: #fff;
+}
+.dp-compliance-note svg,
+.dp-check-item:last-child svg,
+.dp-close-btn svg{
+  color: var(--red-text);
+  height: 20px;
+}
+.dp-check-item:first-child svg{
+  color: var(--green);
+  height: 20px;
+}
+.dp-btn--danger svg{
+height: 16px;
+}
+
+.dp-btn--danger:hover:not(:disabled) {
+  background: var(--red-hover);
+  border-color: var(--red-hover);
+}
+
+.dp-btn--danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- 6. Utility Icons ------------------------------------ */
+.dp-icon-red {
+  color: var(--red-text);
+}
+.dp-icon-purple {
+  color: var(--purple);
+}
+.dp-icon-gray {
+  color: var(--text-muted);
+}

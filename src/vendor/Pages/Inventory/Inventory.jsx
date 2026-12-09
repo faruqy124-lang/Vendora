@@ -4,30 +4,36 @@ import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
 import api from "../../../services/Api";
 import { useEffect, useState } from "react";
-import useProducts from "../../Hooks/GetProduct";
+import useProducts from "../../../Hooks/GetProduct";
+import DeleteProductModal from "../Delete/Delete";
 
 const Inventory = () => {
   const { user } = useAuth();
 
-  const { products, setProducts, loading, error } = useProducts();
-  const [deletingId, setDeletingId] = useState(null); // id of the product being deleted
+  const setProducts = useProducts();
 
-  // ---- Delete one product ----
-  const handleDelete = async (id) => {
-    if (deletingId) return;
-    if (!window.confirm("Delete this product?")) return;
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
-    setDeletingId(id);
-    try {
-      await api.delete(`/products/${id}`);
-      setProducts((prev) => prev.filter((p) => p._id !== id));
-    } catch (err) {
-      console.log("Delete failed:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Delete failed");
-    } finally {
-      setDeletingId(null);
-    }
+  const handleOpenDeleteModal = (product) => {
+    setSelectedProduct(product);
+    setIsModalOpen(true);
   };
+
+  // 4. Function to close the modal and clear the product
+  const handleCloseModal = (product) => {
+    setSelectedProduct(product);
+    setIsModalOpen(false);
+  };
+
+  const handleDeleteSuccess = () => {
+    // Remove the deleted product from the UI list
+    setProducts((prev) => prev.filter((p) => p._id !== selectedProduct._id));
+    // Close the modal
+    handleCloseModal();
+  };
+
+  const { products, loading, error } = useProducts();
 
   return (
     <>
@@ -60,8 +66,6 @@ const Inventory = () => {
                   {products.map((product) => (
                     <div className="product-card" key={product._id}>
                       <div className="card-image-wrapper">
-                        <span className="badge-top-left">BEST SELLER</span>
-                        <span className="badge-discount">-30% OFF</span>
                         <img
                           src={product.images?.[0]?.url}
                           alt={product.name}
@@ -80,7 +84,6 @@ const Inventory = () => {
                         <div className="stock-info">
                           <span className="dot green"></span> {product.stock} in
                           stock
-                          <span className="delivery-info">Instant Release</span>
                         </div>
 
                         <div className="price-row">
@@ -92,8 +95,13 @@ const Inventory = () => {
 
                           <div className="action-btn">
                             <button className="btn-add-cart">Edit</button>
-
                             <button
+                              className="btn-add-cart"
+                              onClick={() => handleOpenDeleteModal(product)}
+                            >
+                              Delete
+                            </button>
+                            {/* <button
                               className="btn-add-cart"
                               disabled={deletingId === product._id}
                               onClick={() => handleDelete(product._id)}
@@ -105,7 +113,7 @@ const Inventory = () => {
                               ) : (
                                 "Delete"
                               )}
-                            </button>
+                            </button> */}
                           </div>
                         </div>
                       </div>
@@ -192,6 +200,13 @@ const Inventory = () => {
           </div>
         </main>
       </section>
+
+      <DeleteProductModal
+        isOpen={isModalOpen}
+        product={selectedProduct}
+        onClose={handleCloseModal}
+        onConfirm={handleDeleteSuccess}
+      />
     </>
   );
 };

@@ -267,7 +267,7 @@ const UploadProduct = () => {
                     <hr className="divider" />
 
                     {/* ---- Commercial details ---- */}
-                    <h3 className="section-title">Commercial Details</h3>
+                    <h3 className="section-titles">Commercial Details</h3>
                     <div className="up-form-grid">
                       <div className="up-form-group">
                         <label>Price (NGN)</label>
@@ -359,7 +359,7 @@ const UploadProduct = () => {
 
                     {/* ---- Tags (unchanged — will be wired later) ---- */}
                     <div className="tags-section">
-                      <h3 className="section-title">Taxonomy & Search Tags</h3>
+                      <h3 className="section-titles">Taxonomy & Search Tags</h3>
                       <div className="tags-wrap">
                         <span className="tag">
                           wireless{" "}
@@ -467,7 +467,7 @@ const UploadProduct = () => {
                               ₦ {formik.values.price || "0"}
                             </div>
                           </div>
-                          <button
+                          {/* <button
                             type="submit"
                             className="up-btn up-btn-primary btn-cart"
                             disabled={formik.isSubmitting}
@@ -476,34 +476,9 @@ const UploadProduct = () => {
                               <UploadIcon />
                             </span>
                             Upload product
-                          </button>
+                          </button> */}
                         </div>
                       </div>
-                    </div>
-
-                    <div className="preview-info">
-                      <span className="material-symbols-outlined text-muted text-sm">
-                        info
-                      </span>
-                      <p>
-                        Shown this way on the Discover page and personalized
-                        customer feeds across web and mobile surfaces.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="up-panel readiness-panel">
-                    <h3>Readiness Index</h3>
-                    <div className="progress-bar-wrap">
-                      <div
-                        className="progress-bar-fill"
-                        style={{ width: "92%" }}
-                      ></div>
-                    </div>
-                    <div className="readiness-stats">
-                      <span className="score-val">
-                        92 <span className="text-muted font-normal">/ 100</span>
-                      </span>
                     </div>
                   </div>
                 </div>

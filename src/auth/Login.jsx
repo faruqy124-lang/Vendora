@@ -6,6 +6,7 @@ import { useState } from "react";
 import api from "../services/Api";
 import LeftContent from "./LeftContent";
 import { useAuth } from "../content/Auth.content";
+import { getApiErrorMessage, useToast } from "../components/ToastNotifications";
 
 const Login = ({ role }) => {
   const [email, setemail] = useState("");
@@ -15,6 +16,7 @@ const Login = ({ role }) => {
 
   const navigate = useNavigate();
   const { setUser } = useAuth();
+  const showToast = useToast();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -32,6 +34,7 @@ const Login = ({ role }) => {
       const user = res.data.data; // { _id, firstName, email }
       if (!user) {
         console.log("No user in response");
+        showToast("The server did not return a user account.", "error");
         return;
       }
       setUser(user);
@@ -54,6 +57,7 @@ const Login = ({ role }) => {
       }, 1500);
     } catch (error) {
       console.log(error);
+      showToast(getApiErrorMessage(error), "error");
     } finally {
       setisloading(false); // button works again after an error
     }

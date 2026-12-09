@@ -41,14 +41,14 @@ const Sidebar = ({ role }) => {
   const sidebarConfig = {
     admin: [
       { name: "Overview", path: "/admin/dashboard", icon: <FaChartLine /> },
-      { name: "Users", path: "/admin/users", icon: <FaUsers /> },
+      // { name: "Users", path: "/admin/users", icon: <FaUsers /> },
       { name: "Vendors", path: "/admin/vendors", icon: <FaStore /> },
-      { name: "Riders", path: "/admin/riders", icon: <FaMotorcycle /> },
+      // { name: "Riders", path: "/admin/riders", icon: <FaMotorcycle /> },
       { name: "Orders", path: "/admin/orders", icon: <FaClipboardList /> },
       { name: "Products", path: "/admin/products", icon: <FaBox /> },
       { name: "Payouts", path: "/admin/payouts", icon: <FaWallet /> },
       { name: "Reports", path: "/admin/reports", icon: <FaChartBar /> },
-      { name: "Support", path: "/admin/support", icon: <FaHeadset /> },
+      // { name: "Support", path: "/admin/support", icon: <FaHeadset /> },
       { name: "Settings", path: "/admin/settings", icon: <FaCog /> },
     ],
     user: [
@@ -64,14 +64,14 @@ const Sidebar = ({ role }) => {
       { name: "Products", path: "/vendor/products", icon: <FaBox /> },
       { name: "Orders", path: "/vendor/orders", icon: <FaClipboardList /> },
       { name: "Inventory", path: "/vendor/inventory", icon: <FaWarehouse /> },
-      { name: "Payouts", path: "/vendor/payouts", icon: <FaWallet /> },
+      // { name: "Payouts", path: "/vendor/payouts", icon: <FaWallet /> },
       { name: "Analytics", path: "/vendor/analytics", icon: <FaChartBar /> },
-      {
-        name: "Notifications",
-        path: "/vendor/notifications",
-        icon: <FaBell />,
-      },
-      { name: "Support", path: "/vendor/support", icon: <FaHeadset /> },
+      // {
+      //   name: "Notifications",
+      //   path: "/vendor/notifications",
+      //   icon: <FaBell />,
+      // },
+      // { name: "Support", path: "/vendor/support", icon: <FaHeadset /> },
       { name: "Settings", path: "/vendor/settings", icon: <FaCog /> },
     ],
     rider: [

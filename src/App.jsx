@@ -12,7 +12,12 @@ import { DashboardRider } from "./Riders/pages/DashboardRider.jsx";
 import AdminDashboard from "./Admin/pages/AdminDashboard.jsx";
 import UploadProduct from "./vendor/Pages/venProduct/Product.jsx";
 import Inventory from "./vendor/Pages/Inventory/Inventory.jsx";
+import ProductPage from "./user/Components/Preview/ProductPage.jsx";
+import { Order } from "./user/Pages/orders/Order.jsx";
+import { Cart } from "./user/Pages/cart/Cart.jsx";
+import { Ordervend } from "./vendor/ordersid/Order.jsx";
 
+import { AnalyticsPage } from "./vendor/Analytics/Analytics.jsx";
 function App() {
   return (
     <Routes>
@@ -28,6 +33,9 @@ function App() {
       {/* user only */}
       <Route element={<RoleRoute allowedRoles={["user"]} />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/products/:id" element={<ProductPage />} />
+        <Route path="/cart" element={<Cart /> } />
+        <Route path="/orders" element = {<Order /> } />
       </Route>
 
       {/* vendor only */}
@@ -35,6 +43,8 @@ function App() {
         <Route path="/vendor/dashboard" element={<VendoraDashboard />} />
         <Route path="/vendor/products" element={<UploadProduct />} />
         <Route path="/vendor/inventory" element={<Inventory />} />
+        <Route path="/vendor/orders" element={<Ordervend />} />
+        <Route path="/vendor/analytics" element={<AnalyticsPage />} />
       </Route>
       {/* rider only */}
       <Route element={<RoleRoute allowedRoles={["rider"]} />}>

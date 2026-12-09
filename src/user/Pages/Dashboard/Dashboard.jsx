@@ -3,7 +3,8 @@ import Header from "../../Components/Header/Header";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import Badges from "../../Components/Badge/Badge";
 import { useAuth } from "../../../content/Auth.content";
-import VendorStore from "../../Components/product/Product";
+import  { Product } from "../../Components/product/Product";
+import ProductPage from "../../Components/Preview/ProductPage";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -34,8 +35,10 @@ const Dashboard = () => {
             {/* <!-- Product Grid --> */}
             <section>
               <div >
-               {<VendorStore />}
+               {<Product />}
               </div>
+
+
             </section>
           </div>
         </main>

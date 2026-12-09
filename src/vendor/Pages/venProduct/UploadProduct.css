@@ -1,6 +1,6 @@
 /* --- Upload Product Container Layout --- */
 svg {
-  height: 20px;
+  /* height: 20px; */
 }
 .upload-page-container {
   display: flex;
@@ -117,7 +117,7 @@ svg {
   margin: 0;
 }
 
-.section-title {
+.section-titles {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 16px 0;

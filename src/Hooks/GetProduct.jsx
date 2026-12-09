@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../../services/Api";
+import api from "../services/Api";
 
 export default function useProducts(endpoint = "/products/mine") {
   const [products, setProducts] = useState([]);
