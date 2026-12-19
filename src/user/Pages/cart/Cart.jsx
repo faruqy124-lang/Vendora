@@ -32,17 +32,9 @@ export const Cart = () => {
       <Header />
       <Sidebar role={user?.role} />
 
-      <section className="content-section" style={{ padding: "1.5rem" }}>
+      <section className="content-section">
         <main className="main-wrapper">
-          <div
-            className="container"
-            style={{
-              padding: "0",
-              margin: "0",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
+          <div className="container">
             <div className="page-header"></div>
             <div className="cart-title-row">
               <h1>

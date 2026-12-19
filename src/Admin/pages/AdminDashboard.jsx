@@ -368,16 +368,7 @@ const AdminDashboard = () => {
       <Sidebar role={user.role} />
       <section className="content-section">
         <main className="main-wrapper">
-          <div
-            className="container"
-            style={{
-              padding: "0",
-              margin: "0",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1.7rem",
-            }}
-          >
+          <div className="container">
             <div className="dashboard-content">
               {/* Top Header Area */}
               <div className="page-header">

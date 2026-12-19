@@ -9,18 +9,9 @@ export const DashboardRider = () => {
       <Header />
       <Sidebar role={user.role} />
 
-      <section className="">
+      <section className="content-section">
         <main className="main-wrapper">
-          <div
-            className="container"
-            style={{
-              padding: "0",
-              margin: "0",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1.7rem",
-            }}
-          ></div>
+          <div className="container"></div>
         </main>
       </section>
     </>

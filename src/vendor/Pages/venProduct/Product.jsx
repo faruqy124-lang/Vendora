@@ -140,6 +140,7 @@ const UploadProduct = () => {
 
       <section className="content-section">
         <main className="main-wrapper">
+          <div className="container">
           <div className="upload-page-container">
             <div className="upload-page-header">
               <div className="header-title-wrap">
@@ -484,6 +485,7 @@ const UploadProduct = () => {
                 </div>
               </div>
             </form>
+          </div>
           </div>
         </main>
       </section>

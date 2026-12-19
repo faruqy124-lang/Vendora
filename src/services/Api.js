@@ -1,13 +1,17 @@
 import axios from "axios";
 
 const api = axios.create({
-   baseURL: import.meta.env.VITE_API_URL || "/api/v1",
+  baseURL: import.meta.env.DEV
+    ? "/api/v1"
+    : import.meta.env.VITE_API_URL || "/api/v1",
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
 
 api.interceptors.request.use((config) => {
-  console.log(`➡️ REQUEST: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
+  console.log(
+    `➡️ REQUEST: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`,
+  );
   return config;
 });
 

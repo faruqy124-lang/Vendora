@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "https://vendora-backend-1-vtyi.onrender.com/api/:path*" }
   ]
 }

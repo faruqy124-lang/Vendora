@@ -229,7 +229,8 @@ const VendoraDashboard = () => {
 
       <section className="content-section">
         <main className="main-wrapper">
-          <div className="vendor-dashboard-container">
+          <div className="container">
+            <div className="vendor-dashboard-container">
             <div className="vd-flex-col">
               <div className="vd-page-wrapper">
                 {/* Top Action & Store Context Bar */}
@@ -524,6 +525,7 @@ const VendoraDashboard = () => {
                   replaceOrder={replaceOrder}
                 />
               </div>
+            </div>
             </div>
           </div>
         </main>

@@ -67,18 +67,9 @@ export default function ProductPage({ product: productProp }) {
       {<Sidebar role={user?.role} />}
 
       {/* Main Product Hero Section */}
-      <section className="content-section" style={{ padding: " 1.5rem" }}>
+      <section className="content-section">
         <main className="main-wrapper">
-          <div
-            className="container"
-            style={{
-              padding: "0",
-              margin: "0",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1.7rem",
-            }}
-          >
+          <div className="container">
             <div className="pp-hero">
               {/* Left Column: Images */}
               <div className="pp-gallery">

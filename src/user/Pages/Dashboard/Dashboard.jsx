@@ -16,18 +16,9 @@ const Dashboard = () => {
 
       {<Sidebar role={user.role} />}
 
-      <section className="content-section" style={{ padding: " 1.5rem" }}>
+      <section className="content-section">
         <main className="main-wrapper">
-          <div
-            className="container"
-            style={{
-              padding: "0",
-              margin: "0",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1.7rem",
-            }}
-          >
+          <div className="container">
             {/* <!-- Hero Banner --> */}
             {<Badges />}
 

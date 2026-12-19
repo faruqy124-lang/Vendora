@@ -1,0 +1,61 @@
+/* Shared layout for pages rendered with the dashboard Header and Sidebar. */
+.content-section {
+  width: calc(100% - 270px);
+  min-width: 0;
+  margin-left: 270px;
+  padding: 1rem 1.25rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.main-wrapper {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  overflow-x: clip;
+  background-color: var(--bg-soft, #f4f7fc);
+  border-radius: 10px;
+  transition: width var(--transition-normal, 0.3s ease),
+    margin var(--transition-normal, 0.3s ease);
+  box-sizing: border-box;
+}
+
+.content-section > .main-wrapper > .container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.7rem;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .content-section {
+    padding: 0.875rem 1rem 1.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .content-section {
+    width: 100%;
+    margin-left: 0;
+    padding: 0.75rem 0.75rem 86px;
+  }
+
+  .main-wrapper {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .content-section {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .main-wrapper {
+    padding: 6px;
+  }
+}
