@@ -5,10 +5,13 @@ import ClassicLoader from "./Animation.jsx";
 export default function PublicOnlyRoute() {
   const { user, loading } = useAuth();
 
-  if (loading) return;
-  <div className="full-page-loader">
-    <ClassicLoader size={44} />
-  </div>;
+  if (loading) {
+    return (
+      <div className="full-page-loader" role="status" aria-label="Checking authentication">
+        <ClassicLoader size={44} />
+      </div>
+    );
+  }
   if (user) {
     if (user.role === "vendor")
       return <Navigate to="/vendor/dashboard" replace />;
