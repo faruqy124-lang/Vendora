@@ -2,15 +2,14 @@ import "./inventory.css";
 import Header from "../../../user/Components/Header/Header";
 import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
-import api from "../../../services/Api";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useProducts from "../../../Hooks/GetProduct";
 import DeleteProductModal from "../Delete/Delete";
 
 const Inventory = () => {
   const { user } = useAuth();
 
-  const setProducts = useProducts();
+  const { products, setProducts, loading, error } = useProducts();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -32,8 +31,6 @@ const Inventory = () => {
     // Close the modal
     handleCloseModal();
   };
-
-  const { products, loading, error } = useProducts();
 
   return (
     <>
