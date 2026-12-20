@@ -1,18 +1,29 @@
 import "./inventory.css";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, CircleAlert, Image as ImageIcon } from "lucide-react";
+import ClassicLoader from "../../../components/Animation";
+import useAutoDismissNotice from "../../../hooks/useAutoDismissNotice";
 import Header from "../../../user/Components/Header/Header";
 import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
-import { useState } from "react";
 import useProducts from "../../../Hooks/GetProduct";
 import DeleteProductModal from "../Delete/Delete";
 
 const Inventory = () => {
   const { user } = useAuth();
 
-  const { products, setProducts, loading, error } = useProducts();
+  const { products, setProducts, loading, error, publishProductsChanged } =
+    useProducts();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [deleteNotice, setDeleteNotice] = useState(null);
+  const deleteNoticeTimerRef = useRef(null);
+
+  useEffect(
+    () => () => window.clearTimeout(deleteNoticeTimerRef.current),
+    [],
+  );
 
   const handleOpenDeleteModal = (product) => {
     setSelectedProduct(product);
@@ -25,18 +36,86 @@ const Inventory = () => {
     setIsModalOpen(false);
   };
 
-  const handleDeleteSuccess = () => {
-    // Remove the deleted product from the UI list
-    setProducts((prev) => prev.filter((p) => p._id !== selectedProduct._id));
-    // Close the modal
-    handleCloseModal();
+  const handleDeleteSuccess = (productId) => {
+    setProducts((prev) => prev.filter((p) => p._id !== productId));
+    publishProductsChanged();
+    setSelectedProduct(null);
+    setIsModalOpen(false);
   };
+
+  const handleDeleteState = (notice) => {
+    window.clearTimeout(deleteNoticeTimerRef.current);
+    setDeleteNotice({ ...notice, closing: false });
+    setIsModalOpen(false);
+  };
+
+  const dismissDeleteNotice = () => {
+    if (!deleteNotice || deleteNotice.closing) return;
+    setDeleteNotice({ ...deleteNotice, closing: true });
+    deleteNoticeTimerRef.current = window.setTimeout(
+      () => setDeleteNotice(null),
+      240,
+    );
+  };
+  useAutoDismissNotice(deleteNotice, dismissDeleteNotice);
 
   return (
     <>
       <title>VENDORA — Inventory</title>
       <Header />
       <Sidebar role={user?.role} />
+
+      {deleteNotice && (
+        <aside
+          className={`inventory-delete-notice inventory-delete-notice--${deleteNotice.status}${deleteNotice.closing ? " inventory-delete-notice--closing" : ""}`}
+          role={deleteNotice.status === "error" ? "alert" : "status"}
+          aria-live={deleteNotice.status === "error" ? "assertive" : "polite"}
+        >
+          {deleteNotice.image ? (
+            <img
+              className="inventory-delete-notice__image"
+              src={deleteNotice.image}
+              alt={deleteNotice.name}
+            />
+          ) : (
+            <div className="inventory-delete-notice__image inventory-delete-notice__image--empty">
+              <ImageIcon size={22} aria-hidden="true" />
+            </div>
+          )}
+          <div className="inventory-delete-notice__content">
+            <div className="inventory-delete-notice__name">{deleteNotice.name}</div>
+            <div className="inventory-delete-notice__message">
+              {deleteNotice.status === "loading" ? (
+                <>
+                  <ClassicLoader size={16} color="#2563eb" />
+                  <span>Deleting product...</span>
+                </>
+              ) : deleteNotice.status === "success" ? (
+                <>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span>Product deleted successfully!</span>
+                </>
+              ) : (
+                <>
+                  <CircleAlert size={16} aria-hidden="true" />
+                  <span>Failed to delete product.</span>
+                </>
+              )}
+            </div>
+          </div>
+          {deleteNotice.status !== "loading" && (
+            <button
+              type="button"
+              className="inventory-delete-notice__dismiss"
+              onClick={dismissDeleteNotice}
+              disabled={deleteNotice.closing}
+              aria-label="Dismiss delete notification"
+            >
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          )}
+        </aside>
+      )}
 
       <section className="content-section">
         <main className="main-wrapper">
@@ -86,8 +165,12 @@ const Inventory = () => {
                             <button
                               className="btn-add-cart"
                               onClick={() => handleOpenDeleteModal(product)}
+                              disabled={deleteNotice?.status === "loading"}
                             >
-                              Delete
+                              {deleteNotice?.status === "loading" &&
+                              deleteNotice.productId === product._id
+                                ? "Deleting..."
+                                : "Delete"}
                             </button>
                             {/* <button
                               className="btn-add-cart"
@@ -194,6 +277,7 @@ const Inventory = () => {
         product={selectedProduct}
         onClose={handleCloseModal}
         onConfirm={handleDeleteSuccess}
+        onDeleteState={handleDeleteState}
       />
     </>
   );

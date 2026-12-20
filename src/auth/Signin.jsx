@@ -15,6 +15,7 @@ import {
 } from "react-icons/fa";
 import { useState } from "react";
 import api from "../services/Api";
+import { publishDataChange } from "../services/DataSync";
 import LeftContent from "./LeftContent";
 import { useAuth } from "../content/Auth.content";
 import { getApiErrorMessage, useToast } from "../components/ToastNotifications";
@@ -87,6 +88,7 @@ const Signin = () => {
     try {
       console.log("2. about to call api.post");
       const res = await api.post("/registerUser", userData);
+      publishDataChange("users");
       console.log(res.status);
 
       console.log(res.data);

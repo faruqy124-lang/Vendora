@@ -15,6 +15,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import api from "../../services/Api";
+import { subscribeDataChanges } from "../../services/DataSync";
 import { getAllOrders } from "../../Hooks/Order.hook";
 import { useEffect, useState, useMemo } from "react";
 
@@ -91,52 +92,75 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (user?.role !== "admin") return; // don't call admin APIs for anyone else
 
-    const loadData = async () => {
-      try {
-        const [usersRes, vendorsRes, productStats, allOrders, orderStats] =
-          await Promise.all([
-            api.get("/getUser"),
-            api.get("/getVendor"),
-            api.get("/products/admin/stats"),
-            getAllOrders().catch((err) => {
-              console.error("Orders failed:", err.message);
-              return [];
-            }),
-            api
-              .get("/orders/admin/stats")
-              .then((r) => r.data.data)
-              .catch((err) => {
-                console.error(
-                  "Order stats failed:",
-                  err.response?.status,
-                  err.response?.data || err.message,
-                );
-                return null;
-              }),
-          ]);
+    let active = true;
 
-        setStats(orderStats);
-        setTotalOrders(orderStats?.paid ?? null);
-        setTotalRevenue(orderStats?.revenue ?? null);
+    const loadUsers = async () => {
+      try {
+        const [usersRes, vendorsRes] = await Promise.all([
+          api.get("/getUser"),
+          api.get("/getVendor"),
+        ]);
+        if (!active) return;
         setUsers(usersRes.data.data);
         setVendors(vendorsRes.data.data);
-        setOrders(allOrders);
-        settotalProduct(productStats.data.data.total);
-        settotalAmountProd(productStats.data.data.totalAmount);
-
         setTotals({
           users: usersRes.data.total,
           vendors: vendorsRes.data.total,
         });
       } catch (err) {
-        console.log(err.response?.status, err.response?.data || err.message);
-        setError(err.response?.data?.message || err.message);
-      } finally {
-        setDataLoading(false);
+        if (active) setError(err.response?.data?.message || err.message);
       }
     };
 
-    loadData();
+    const loadProductStats = async () => {
+      try {
+        const productStats = await api.get("/products/admin/stats");
+        if (!active) return;
+        settotalProduct(productStats.data.data.total);
+        settotalAmountProd(productStats.data.data.totalAmount);
+      } catch (err) {
+        if (active) setError(err.response?.data?.message || err.message);
+      }
+    };
+
+    const loadOrders = async () => {
+      try {
+        const [allOrders, orderStats] = await Promise.all([
+          getAllOrders().catch((err) => {
+            console.error("Orders failed:", err.message);
+            return [];
+          }),
+          api.get("/orders/admin/stats").then((r) => r.data.data),
+        ]);
+        if (!active) return;
+        setOrders(allOrders);
+        setStats(orderStats);
+        setTotalOrders(orderStats?.paid ?? null);
+        setTotalRevenue(orderStats?.revenue ?? null);
+      } catch (err) {
+        if (active) {
+          console.error("Order stats failed:", err.response?.status, err.response?.data || err.message);
+          setError(err.response?.data?.message || err.message);
+        }
+      }
+    };
+
+    const loadInitialData = async () => {
+      await Promise.all([loadUsers(), loadProductStats(), loadOrders()]);
+      if (active) setDataLoading(false);
+    };
+
+    const unsubscribe = subscribeDataChanges(["users", "products", "orders"], ({ topics }) => {
+      if (topics.includes("users")) loadUsers();
+      if (topics.includes("products")) loadProductStats();
+      if (topics.includes("orders")) loadOrders();
+    });
+
+    loadInitialData();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [user]);
 
   // ---------- Everything below is computed from the real data ----------

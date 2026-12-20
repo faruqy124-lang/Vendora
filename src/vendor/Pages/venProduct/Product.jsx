@@ -1,13 +1,23 @@
-import { UploadIcon, VerifiedIcon, X } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleAlert,
+  Image as ImageIcon,
+  UploadIcon,
+  VerifiedIcon,
+  X,
+} from "lucide-react";
 import { useAuth } from "../../../content/Auth.content";
 import Header from "../../../user/Components/Header/Header";
 import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import { TbCurrencyNaira } from "react-icons/tb";
 import "./UploadProduct.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import api from "../../../services/Api";
+import { publishDataChange } from "../../../services/DataSync";
+import useAutoDismissNotice from "../../../hooks/useAutoDismissNotice";
 
 // Capitalizes the first letter of every word (your original helper)
 const titleCase = (str = "") =>
@@ -15,14 +25,84 @@ const titleCase = (str = "") =>
     .toLocaleLowerCase()
     .replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const SUPPORTED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+const matchesAt = (bytes, signature, offset) =>
+  signature.every((byte, index) => bytes[offset + index] === byte);
+
+const hasSupportedImageContent = async (file) => {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const matches = (signature) =>
+    signature.every((byte, index) => bytes[index] === byte);
+
+  switch (file.type) {
+    case "image/jpeg":
+      return matches([0xff, 0xd8, 0xff]);
+    case "image/png":
+      return matches([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/webp":
+      return (
+        matches([0x52, 0x49, 0x46, 0x46]) &&
+        matchesAt(bytes, [0x57, 0x45, 0x42, 0x50], 8)
+      );
+    case "image/gif":
+      return (
+        matches([0x47, 0x49, 0x46, 0x38, 0x37, 0x61]) ||
+        matches([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])
+      );
+    default:
+      return false;
+  }
+};
+
 const UploadProduct = () => {
   const { user } = useAuth();
 
   // Preview blobs — view-layer only, kept out of Formik on purpose
   const [previews, setPreviews] = useState([]);
+  const [uploadNotice, setUploadNotice] = useState(null);
+  const noticeCloseTimerRef = useRef(null);
 
   // Hidden file input ref
   const fileInputRef = useRef(null);
+
+  useEffect(
+    () => () => window.clearTimeout(noticeCloseTimerRef.current),
+    [],
+  );
+
+  const dismissUploadNotice = () => {
+    if (!uploadNotice || uploadNotice.closing) return;
+    setUploadNotice({ ...uploadNotice, closing: true });
+    noticeCloseTimerRef.current = window.setTimeout(() => {
+      setUploadNotice(null);
+      if (uploadNotice.success) {
+        uploadNotice.previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      }
+    }, 240);
+  };
+  useAutoDismissNotice(uploadNotice, dismissUploadNotice);
+
+  const showImageValidationNotice = (heading, message) => {
+    window.clearTimeout(noticeCloseTimerRef.current);
+    if (uploadNotice?.success) {
+      uploadNotice.previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    }
+    setUploadNotice({
+      success: false,
+      validation: true,
+      heading,
+      message,
+      image: null,
+      closing: false,
+    });
+  };
 
   // ---- Validation schema ----
   const validationSchema = Yup.object({
@@ -45,7 +125,6 @@ const UploadProduct = () => {
       .integer("Stock must be a whole number")
       .min(0, "Stock can't be negative")
       .required("Stock is required"),
-    sku: Yup.string().trim().required("SKU is required"),
     images: Yup.array()
       .min(1, "Upload at least one image")
       .max(6, "Max 6 images")
@@ -60,11 +139,21 @@ const UploadProduct = () => {
       price: "",
       category: "Electronics",
       stock: "",
-      sku: "",
       images: [], // File[]
     },
     validationSchema,
     onSubmit: async (values, { setSubmitting, resetForm }) => {
+      window.clearTimeout(noticeCloseTimerRef.current);
+      if (uploadNotice?.success) {
+        uploadNotice.previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      }
+      setUploadNotice(null);
+
+      const submittedProduct = {
+        name: values.name.trim(),
+        price: values.price,
+        image: previews[0] || null,
+      };
       // Build multipart body — files can't be serialized in JSON
       const fd = new FormData();
       fd.append("name", values.name.trim());
@@ -72,24 +161,45 @@ const UploadProduct = () => {
       fd.append("price", values.price);
       fd.append("category", values.category);
       fd.append("stock", values.stock);
-      fd.append("sku", values.sku.trim());
       values.images.forEach((file) => fd.append("images", file)); // must match upload.array("images")
       try {
         const res = await api.post("/products", fd, {
           headers: { "Content-Type": "multipart/form-data" },
         });
 
-        console.log("Uploaded:", res.data);
-        alert("Product published!");
+        const uploadedProduct = res.data?.data;
+        if (
+          res.data?.success === false ||
+          res.data?.ok === false ||
+          !uploadedProduct
+        ) {
+          throw new Error(res.data?.message || "Upload failed");
+        }
 
-        previews.forEach((url) => URL.revokeObjectURL(url));
+        console.log("Uploaded:", res.data);
+        publishDataChange("products");
+        setUploadNotice({
+          success: true,
+          name: uploadedProduct.name || submittedProduct.name,
+          price: uploadedProduct.price ?? submittedProduct.price,
+          image: uploadedProduct.images?.[0]?.url || submittedProduct.image,
+          sku: uploadedProduct.sku,
+          previewUrls: previews,
+          closing: false,
+        });
         setPreviews([]);
         resetForm();
       } catch (err) {
         const message =
           err.response?.data?.message || err.message || "Upload failed";
         console.error("Upload failed:", message);
-        alert(`Upload failed: ${message}`);
+        setUploadNotice({
+          success: false,
+          name: submittedProduct.name,
+          price: submittedProduct.price,
+          image: submittedProduct.image,
+          closing: false,
+        });
       } finally {
         setSubmitting(false);
       }
@@ -97,14 +207,25 @@ const UploadProduct = () => {
   });
 
   // ---- File selection ----
-  const handleFileInput = (e) => {
+  const handleFileInput = async (e) => {
     const picked = Array.from(e.target.files || []);
+    e.target.value = "";
     if (!picked.length) return;
 
-    // Validate size + type here (Yup only checks count)
-    const valid = picked.filter(
-      (f) => f.type.startsWith("image/") && f.size <= 5 * 1024 * 1024,
-    );
+    const valid = [];
+    let rejection = null;
+    for (const file of picked) {
+      if (
+        !SUPPORTED_IMAGE_TYPES.has(file.type) ||
+        !(await hasSupportedImageContent(file))
+      ) {
+        rejection ||= { reason: "type" };
+      } else if (file.size > MAX_IMAGE_SIZE) {
+        rejection ||= { reason: "size" };
+      } else {
+        valid.push(file);
+      }
+    }
 
     // Merge with existing files, cap at 6
     const merged = [...formik.values.images, ...valid].slice(0, 6);
@@ -117,8 +238,21 @@ const UploadProduct = () => {
     formik.setFieldValue("images", merged);
     setPreviews((prev) => [...prev, ...newPreviews]);
 
-    // Reset so selecting the same file again still triggers onChange
-    e.target.value = "";
+    if (rejection?.reason === "type") {
+      showImageValidationNotice(
+        "Invalid image file",
+        "Invalid file type. Please upload an image only (JPG, PNG, WEBP or GIF).",
+      );
+    } else if (rejection?.reason === "size") {
+      showImageValidationNotice(
+        "Image is too large",
+        "Image is too large. Maximum allowed image size is 5MB.",
+      );
+    } else if (uploadNotice?.validation) {
+      window.clearTimeout(noticeCloseTimerRef.current);
+      setUploadNotice(null);
+    }
+
   };
 
   const removeImage = (index) => {
@@ -137,6 +271,66 @@ const UploadProduct = () => {
       <title>Vendora - Upload Product</title>
       <Header />
       <Sidebar role={user.role} />
+
+      {uploadNotice && (
+        <aside
+          className={`upload-notice${uploadNotice.closing ? " upload-notice--closing" : " upload-notice--open"}${uploadNotice.success ? " upload-notice--success" : " upload-notice--error"}`}
+          role={uploadNotice.success ? "status" : "alert"}
+          aria-live={uploadNotice.success ? "polite" : "assertive"}
+        >
+          {uploadNotice.image ? (
+            <img
+              className="upload-notice__image"
+              src={uploadNotice.image}
+              alt={uploadNotice.name || "Uploaded product"}
+            />
+          ) : uploadNotice.validation ? (
+            <div className="upload-notice__image upload-notice__image--empty upload-notice__image--error">
+              <CircleAlert size={24} aria-hidden="true" />
+            </div>
+          ) : (
+            <div className="upload-notice__image upload-notice__image--empty">
+              <ImageIcon size={24} aria-hidden="true" />
+            </div>
+          )}
+          <div className="upload-notice__content">
+            <div className="upload-notice__product-name">
+              {uploadNotice.heading || uploadNotice.name || "Product"}
+            </div>
+            {!uploadNotice.validation &&
+              uploadNotice.price !== "" &&
+              uploadNotice.price != null && (
+              <div className="upload-notice__price">
+                ₦{Number(uploadNotice.price).toLocaleString()}
+              </div>
+              )}
+            {uploadNotice.success && uploadNotice.sku && (
+              <div className="upload-notice__sku">SKU: {uploadNotice.sku}</div>
+            )}
+            <div className="upload-notice__message">
+              {uploadNotice.success ? (
+                <CheckCircle2 size={16} aria-hidden="true" />
+              ) : (
+                <CircleAlert size={16} aria-hidden="true" />
+              )}
+              <span>
+                {uploadNotice.success
+                  ? "Product uploaded successfully!"
+                  : uploadNotice.message || "Product failed to upload."}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="upload-notice__dismiss"
+            onClick={dismissUploadNotice}
+            aria-label="Dismiss upload notification"
+            disabled={uploadNotice.closing}
+          >
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </aside>
+      )}
 
       <section className="content-section">
         <main className="main-wrapper">
@@ -168,7 +362,7 @@ const UploadProduct = () => {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
                         multiple
                         hidden
                         onChange={handleFileInput}
@@ -338,23 +532,18 @@ const UploadProduct = () => {
                       </div>
 
                       <div className="up-form-group">
-                        <label>SKU</label>
+                        <label htmlFor="generated-sku">SKU</label>
                         <input
+                          id="generated-sku"
                           type="text"
-                          name="sku"
-                          className={`up-form-control${
-                            formik.touched.sku && formik.errors.sku
-                              ? " has-error"
-                              : ""
-                          }`}
-                          placeholder="WH-BLK-001"
-                          value={formik.values.sku}
-                          onChange={formik.handleChange}
-                          onBlur={formik.handleBlur}
+                          className="up-form-control"
+                          value="Generated when published"
+                          readOnly
+                          aria-describedby="generated-sku-help"
                         />
-                        {formik.touched.sku && formik.errors.sku && (
-                          <p className="field-error">{formik.errors.sku}</p>
-                        )}
+                        <p className="help-text" id="generated-sku-help">
+                          A unique SKU is assigned automatically after publishing.
+                        </p>
                       </div>
                     </div>
 

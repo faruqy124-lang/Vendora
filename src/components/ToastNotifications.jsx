@@ -13,17 +13,39 @@ const icons = {
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(0);
+  const autoDismissTimers = useRef(new Map());
+  const exitTimers = useRef(new Map());
+
+  useEffect(
+    () => () => {
+      autoDismissTimers.current.forEach((timer) => window.clearTimeout(timer));
+      exitTimers.current.forEach((timer) => window.clearTimeout(timer));
+      autoDismissTimers.current.clear();
+      exitTimers.current.clear();
+    },
+    [],
+  );
 
   const dismissToast = useCallback((id) => {
+    const autoTimer = autoDismissTimers.current.get(id);
+    if (autoTimer) window.clearTimeout(autoTimer);
+    autoDismissTimers.current.delete(id);
+    if (exitTimers.current.has(id)) return;
+
     setToasts((current) => current.map((toast) => toast.id === id ? { ...toast, leaving: true } : toast));
-    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 250);
+    const exitTimer = window.setTimeout(() => {
+      exitTimers.current.delete(id);
+      setToasts((current) => current.filter((toast) => toast.id !== id));
+    }, 250);
+    exitTimers.current.set(id, exitTimer);
   }, []);
 
   const showToast = useCallback((message, type = "error") => {
     if (typeof message !== "string" || !message.trim()) return;
     const id = ++nextId.current;
     setToasts((current) => [...current, { id, message: message.trim(), type: icons[type] ? type : "info" }]);
-    window.setTimeout(() => dismissToast(id), 5000);
+    const autoTimer = window.setTimeout(() => dismissToast(id), 5000);
+    autoDismissTimers.current.set(id, autoTimer);
   }, [dismissToast]);
 
   return (

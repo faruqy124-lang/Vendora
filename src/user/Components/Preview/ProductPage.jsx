@@ -6,6 +6,7 @@ import { useAuth } from "../../../content/Auth.content";
 import Sidebar from "../SideBar/Sidebar ";
 import api from "../../../services/Api"; // adjust the path if needed
 import { ShoppingCart } from "lucide-react";
+import { subscribeDataChanges } from "../../../services/DataSync";
 
 export default function ProductPage({ product: productProp }) {
   const { user } = useAuth();
@@ -42,8 +43,10 @@ export default function ProductPage({ product: productProp }) {
     };
 
     load();
+    const unsubscribe = subscribeDataChanges("products", load);
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [id, productProp]);
 

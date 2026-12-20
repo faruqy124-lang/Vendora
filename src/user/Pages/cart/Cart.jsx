@@ -1,4 +1,3 @@
-import React from "react";
 import Header from "../../Components/Header/Header";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
@@ -7,13 +6,25 @@ import { Link, useNavigate } from "react-router-dom";
 import { LucideTrash2, MoveRight } from "lucide-react";
 import { useCart } from "../../../Hooks/Cart.setting";
 import ClassicLoader from "../../../components/Animation";
+import { useToast } from "../../../components/ToastNotifications";
 import CheckoutButton from "../../../Hooks/PayStackButton";
 
 export const Cart = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const showToast = useToast();
   const { cartItems, isloading, subtotal, updateQuantity, removeItem } =
     useCart();
+
+  const handleRemoveItem = async (productId) => {
+    const result = await removeItem(productId);
+    if (!result?.ok) {
+      showToast(
+        result?.message || "Unable to remove item. Please try again.",
+        "error",
+      );
+    }
+  };
 
   const changeQuantity = (item, delta) => {
     const next = item.quantity + delta;
@@ -106,7 +117,7 @@ export const Cart = () => {
 
                           <button
                             className="delete-btn"
-                            onClick={() => removeItem(item.product._id)}
+                            onClick={() => handleRemoveItem(item.product._id)}
                           >
                             <i className="ph ph-trash">{<LucideTrash2 />}</i>
                           </button>
@@ -164,10 +175,7 @@ export const Cart = () => {
 
                   <CheckoutButton
                     email={user?.email}
-                    onSuccess={(data, ref) => {
-                      window.dispatchEvent(new Event("cart:updated")); // badge goes to 0
-                      navigate("/orders");
-                    }}
+                    onSuccess={() => navigate("/orders")}
                     onClose={() => console.log("Payment closed")}
                   />
                 </div>

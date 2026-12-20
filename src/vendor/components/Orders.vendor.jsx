@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { FaGreaterThan, FaLessThan } from "react-icons/fa";
 import { ArrowRight, Truck } from "lucide-react";
 import { updateOrderStatus } from "../../Hooks/Order.hook";
+import { useToast } from "../../components/ToastNotifications";
 // import { updateOrderStatus } from "../../../Hooks/Order.hook"; // adjust the path
 
 const PAGE_SIZE = 5;
@@ -53,6 +54,7 @@ export const OrdersVendor = ({
   replaceOrder,
   viewAllTo = "/vendor/orders", // change to your vendor orders route
 }) => {
+  const showToast = useToast();
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState(null);
 
@@ -76,7 +78,7 @@ export const OrdersVendor = ({
         items: updated.items.filter((i) => mine.has(String(i._id))),
       });
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, "error");
     } finally {
       setBusyId(null);
     }

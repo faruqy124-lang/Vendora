@@ -9,6 +9,7 @@ import { MoveRight } from "lucide-react";
 import { useOrders } from "../../../Hooks/UseOrder";
 import { cancelMyOrder, getMyOrders } from "../../../Hooks/Order.hook";
 import ClassicLoader from "../../../components/Animation";
+import { useToast } from "../../../components/ToastNotifications";
 
 const STATUS_LABELS = {
   processing: "Processing",
@@ -47,16 +48,17 @@ const naira = (n) =>
 
 export const Order = () => {
   const { user } = useAuth();
+  const showToast = useToast();
   const location = useLocation();
-  const { orders, loading, error, refresh } = useOrders(getMyOrders);
+  const { orders, loading, error, syncOrders } = useOrders(getMyOrders);
 
   const handleCancel = async (id) => {
     if (!window.confirm("Cancel this order?")) return;
     try {
       await cancelMyOrder(id);
-      refresh();
+      await syncOrders();
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, "error");
     }
   };
 

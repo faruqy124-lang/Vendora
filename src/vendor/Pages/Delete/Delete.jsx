@@ -2,12 +2,14 @@ import React, { useEffect, useState } from "react";
 import "./DeleteProductModal.css";
 import { Check, FileWarning, Info, Trash, X } from "lucide-react";
 import api from "../../../services/Api";
+import ClassicLoader from "../../../components/Animation";
 
 export default function DeleteProductModal({
   isOpen,
   onClose,
   product,
   onConfirm,
+  onDeleteState,
 }) {
   const [details, setDetails] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -49,19 +51,26 @@ export default function DeleteProductModal({
 
   // 2. Removed the `id` parameter, using `p._id` directly
   const handleDelete = async () => {
+    const deletedProduct = {
+      productId: p._id,
+      name: p.name || "Product",
+      image: images[0]?.url || p.imageUrl || null,
+    };
+
     setIsDeleting(true);
+    onDeleteState({ ...deletedProduct, status: "loading" });
     try {
       await api.delete(`/products/${p._id}`);
     } catch (err) {
       console.log("Delete failed:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Delete failed");
-      setIsDeleting(false); // Only stop loading if it fails
-      return; // Stop here if API fails
+      setIsDeleting(false);
+      onDeleteState({ ...deletedProduct, status: "error" });
+      return;
     }
 
-    // If we get here, the API succeeded. Now update the UI.
     setIsDeleting(false);
-    onConfirm();
+    onConfirm(p._id);
+    onDeleteState({ ...deletedProduct, status: "success" });
   };
 
   return (
@@ -167,7 +176,7 @@ export default function DeleteProductModal({
             onClick={handleDelete} // <-- No arguments needed here anymore
             disabled={isDeleting}
           >
-            <Trash size={16} />
+            {isDeleting ? <ClassicLoader size={16} color="#fff" /> : <Trash size={16} />}
             {isDeleting ? "Deleting…" : "Delete Product"}
           </button>
         </div>

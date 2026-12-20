@@ -7,6 +7,7 @@ import ClassicLoader from "../../../components/Animation";
 import { FaHeart, FaSearch } from "react-icons/fa";
 import { Heart, Search, Verified } from "lucide-react";
 import { useCart } from "../../../Hooks/Cart.setting";
+import { subscribeDataChanges } from "../../../services/DataSync";
 
 export const Product = () => {
   const [loading, setLoading] = useState(true);
@@ -29,6 +30,7 @@ export const Product = () => {
 
   useEffect(() => {
     fetchProducts(); // first load
+    return subscribeDataChanges("products", fetchProducts);
   }, [fetchProducts]);
 
   const navigate = useNavigate();

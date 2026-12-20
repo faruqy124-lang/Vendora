@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api from "../services/Api";
 import { useNavigate } from "react-router-dom";
+import { publishDataChange } from "../services/DataSync";
 
 const CheckoutButton = ({ email, onProcessing, onSuccess, onClose }) => {
   const [loading, setLoading] = useState(false);
@@ -31,6 +32,7 @@ const CheckoutButton = ({ email, onProcessing, onSuccess, onClose }) => {
           try {
             const verify = await api.get(`/payment/verify/${ref.reference}`);
             if (verify.data?.ok) {
+              publishDataChange(["orders", "cart"]);
               onSuccess?.(verify.data, ref);
             } else {
               console.error("Verification failed:", verify.data);

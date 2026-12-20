@@ -100,7 +100,7 @@
       setTimeout(() => {
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, 5000);
     };
 
     // Smooth Scroll Helper

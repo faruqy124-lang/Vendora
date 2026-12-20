@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import Header from "../../../user/Components/Header/Header";
 import { useAuth } from "../../../content/Auth.content";
+import { useToast } from "../../../components/ToastNotifications";
 import "./VendorDasboard.css";
 import { FaGreaterThan, FaLessThan } from "react-icons/fa";
 import {
@@ -76,6 +77,7 @@ const initials = (name) =>
 
 const VendoraDashboard = () => {
   const { user } = useAuth();
+  const showToast = useToast();
   const { products } = useProducts();
   const { orders, loading, replaceOrder } = useOrders(getVendorOrders);
 
@@ -215,7 +217,7 @@ const VendoraDashboard = () => {
         items: updated.items.filter((i) => mine.has(String(i._id))),
       });
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, "error");
     } finally {
       setBusyId(null);
     }
