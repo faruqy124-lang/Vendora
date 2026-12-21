@@ -17,6 +17,9 @@ export const getMyOrders = (status) =>
 
 export const getOrderById = (id) => unwrap(api.get(`/orders/${id}`), "order");
 
+export const getMyRefunds = () =>
+  unwrap(api.get("/orders/refunds"));
+
 export const cancelMyOrder = (id) =>
   unwrap(api.patch(`/orders/${id}/cancel`), "order");
 

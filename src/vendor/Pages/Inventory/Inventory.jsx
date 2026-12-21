@@ -93,12 +93,12 @@ const Inventory = () => {
               ) : deleteNotice.status === "success" ? (
                 <>
                   <CheckCircle2 size={16} aria-hidden="true" />
-                  <span>Product deleted successfully!</span>
+                  <span>{deleteNotice.message || "Product deleted successfully!"}</span>
                 </>
               ) : (
                 <>
                   <CircleAlert size={16} aria-hidden="true" />
-                  <span>Failed to delete product.</span>
+                  <span>{deleteNotice.message || "Failed to delete product."}</span>
                 </>
               )}
             </div>

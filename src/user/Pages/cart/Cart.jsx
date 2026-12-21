@@ -33,10 +33,7 @@ export const Cart = () => {
     updateQuantity(item.product._id, next);
   };
 
-  const totalPrice = cartItems.reduce(
-    (total, item) => total + item.product.price * item.quantity + 500 + 10.5,
-    0,
-  );
+  const totalPrice = subtotal + 500 + 500;
 
   return (
     <>
@@ -152,9 +149,9 @@ export const Cart = () => {
                   </div>
                   <div className="summary-row">
                     <span>
-                      Tax <span className="tax-badge">8.0%</span>
+                      Tax
                     </span>
-                    <span>₦10.50</span>
+                    <span>₦500.00</span>
                   </div>
 
                   <hr className="divider" />

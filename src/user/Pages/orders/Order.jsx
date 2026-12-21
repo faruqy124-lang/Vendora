@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../../Components/Header/Header";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
@@ -7,7 +7,7 @@ import { Link, useLocation } from "react-router-dom";
 import { MoveRight } from "lucide-react";
 
 import { useOrders } from "../../../Hooks/UseOrder";
-import { cancelMyOrder, getMyOrders } from "../../../Hooks/Order.hook";
+import { cancelMyOrder, getMyOrders, getMyRefunds } from "../../../Hooks/Order.hook";
 import ClassicLoader from "../../../components/Animation";
 import { useToast } from "../../../components/ToastNotifications";
 
@@ -51,6 +51,15 @@ export const Order = () => {
   const showToast = useToast();
   const location = useLocation();
   const { orders, loading, error, syncOrders } = useOrders(getMyOrders);
+  const [refundSummary, setRefundSummary] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getMyRefunds()
+      .then((result) => { if (active) setRefundSummary(result); })
+      .catch(() => { if (active) setRefundSummary({ refunds: [], totalRefundedInKobo: 0 }); });
+    return () => { active = false; };
+  }, []);
 
   const handleCancel = async (id) => {
     if (!window.confirm("Cancel this order?")) return;
@@ -70,6 +79,29 @@ export const Order = () => {
       <section className="content-section">
         <main className="main-wrapper">
           <div className="container">
+            {refundSummary && (refundSummary.refunds?.length ?? 0) > 0 && (
+              <section className="refund-summary" aria-label="Refund summary">
+                <div className="refund-summary-total">
+                  <span className="refund-summary-label">Total refunded</span>
+                  <strong>{naira(refundSummary.totalRefundedInKobo / 100)}</strong>
+                </div>
+                <div className="refund-summary-history">
+                  <h2>Refund history</h2>
+                  {refundSummary.refunds.map((refund) => (
+                    <div className="refund-history-row" key={refund._id}>
+                      <div>
+                        <strong>{refund.productSnapshot?.name || "Order item"}</strong>
+                        <span>Order #{String(refund.order).slice(-6).toUpperCase()}</span>
+                      </div>
+                      <div className="refund-history-status">
+                        <span>{refund.status === "processed" ? "Refunded" : refund.status === "failed" ? "Failed" : "Processing"}</span>
+                        <strong>{naira(refund.amountInKobo / 100)}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             {location.state?.justPaid && (
               <div className="badge badge-green">
                 Payment successful. Your order is being processed.
@@ -128,6 +160,15 @@ export const Order = () => {
                             <p className="product-meta">
                               <span className="qty">Qty: {item.quantity}</span>
                             </p>
+                            {item.itemStatus === "cancelled" && item.cancellationReason === "Product deleted by vendor" && (
+                              <p className={`refund-item-notice refund-${item.refundStatus || "pending"}`}>
+                                {item.refundStatus === "processed"
+                                  ? "This product was deleted by the vendor. Your money has been refunded."
+                                  : item.refundStatus === "failed"
+                                    ? "This product was deleted by the vendor. Refund could not be completed. Please contact support."
+                                    : "This product was deleted by the vendor. A refund has been initiated for this item."}
+                              </p>
+                            )}
                           </div>
                         </div>
                         <div className="price-info">

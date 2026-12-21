@@ -5,15 +5,17 @@ const CIRCUMFERENCE = 238.76; // 2 * PI * 38
 
 // backend returns only this vendor's items
 const orderEarnings = (order) =>
-  order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  order.items.reduce((s, i) => s + (i.itemStatus === "cancelled" ? 0 : i.price * i.quantity), 0);
+
+const hasActiveItems = (order) => order.items.some((item) => item.itemStatus !== "cancelled");
 
 export const Analytics = ({ orders = [] }) => {
   // ---------- Stats ----------
   const stats = useMemo(() => {
-    const active = orders.filter((o) => o.status !== "cancelled");
-    const pending = orders.filter((o) => o.status === "processing").length;
-    const delivered = orders.filter((o) => o.status === "delivered").length;
-    const shipped = orders.filter(
+    const active = orders.filter((o) => o.status !== "cancelled" && hasActiveItems(o));
+    const pending = active.filter((o) => o.status === "processing").length;
+    const delivered = active.filter((o) => o.status === "delivered").length;
+    const shipped = active.filter(
       (o) => o.status === "shipped" || o.status === "out_for_delivery",
     ).length;
 

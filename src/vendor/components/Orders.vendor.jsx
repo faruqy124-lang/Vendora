@@ -33,7 +33,7 @@ const AVATAR_CLASSES = [
 
 // The backend only returns this vendor's items, so this is their earnings
 const orderEarnings = (order) =>
-  order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  order.items.reduce((s, i) => s + (i.itemStatus === "cancelled" ? 0 : i.price * i.quantity), 0);
 
 const customerName = (order) =>
   order.customer?.name || order.customer?.email || "Customer";
@@ -123,9 +123,6 @@ export const OrdersVendor = ({
                 const name = customerName(order);
                 const [badge, dot, label] =
                   STATUS_UI[order.status] || STATUS_UI.processing;
-                const first = order.items[0];
-                const extra = order.items.length - 1;
-
                 return (
                   <tr key={order._id}>
                     <td className="vd-order-id">
@@ -142,8 +139,17 @@ export const OrdersVendor = ({
                       </div>
                     </td>
                     <td className="vd-text-muted">
-                      {first?.name}
-                      {extra > 0 ? ` +${extra} more` : ""}
+                      {order.items.map((item) => (
+                        <div key={item._id}>
+                          <div>{item.name || "Product"}</div>
+                          <small>SKU: {item.sku || item.product?.sku || "N/A"}</small>
+                          {item.itemStatus === "cancelled" && (
+                            <small className="vd-refund-note">
+                              Cancelled: {item.cancellationReason || "Product unavailable"} · Refund {item.refundStatus || "pending"}
+                            </small>
+                          )}
+                        </div>
+                      ))}
                     </td>
                     <td className="vd-text-right vd-font-medium">
                       {naira(orderEarnings(order))}
@@ -155,7 +161,7 @@ export const OrdersVendor = ({
                       </span>
                     </td>
                     <td className="vd-text-right">
-                      {order.status === "processing" ? (
+                      {order.status === "processing" && order.items.some((item) => item.itemStatus !== "cancelled") ? (
                         <button
                           className="vd-btn-ship"
                           disabled={busyId === order._id}

@@ -62,7 +62,9 @@ const CIRCUMFERENCE = 238.76; // 2 * PI * 38 (the donut radius)
 
 // The backend only returns this vendor's items, so this is their earnings
 const orderEarnings = (order) =>
-  order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  order.items.reduce((s, i) => s + (i.itemStatus === "cancelled" ? 0 : i.price * i.quantity), 0);
+
+const hasActiveItems = (order) => order.items.some((item) => item.itemStatus !== "cancelled");
 
 const customerName = (order) =>
   order.customer?.name || order.customer?.email || "Customer";
@@ -92,15 +94,15 @@ const VendoraDashboard = () => {
 
   // ---------- Stats from real orders ----------
   const stats = useMemo(() => {
-    const active = orders.filter((o) => o.status !== "cancelled");
+    const active = orders.filter((o) => o.status !== "cancelled" && hasActiveItems(o));
     const revenue = active.reduce((s, o) => s + orderEarnings(o), 0);
     const customers = new Set(
       active.map((o) => String(o.customer?._id || o.customer)),
     );
-    const pending = orders.filter((o) => o.status === "processing").length;
+    const pending = active.filter((o) => o.status === "processing").length;
 
-    const delivered = orders.filter((o) => o.status === "delivered").length;
-    const shipped = orders.filter(
+    const delivered = active.filter((o) => o.status === "delivered").length;
+    const shipped = active.filter(
       (o) => o.status === "shipped" || o.status === "out_for_delivery",
     ).length;
     const total = delivered + shipped + pending;
@@ -161,7 +163,7 @@ const VendoraDashboard = () => {
     let rangeOrders = 0;
 
     orders.forEach((o) => {
-      if (o.status === "cancelled") return;
+      if (o.status === "cancelled" || !hasActiveItems(o)) return;
       const t = new Date(o.createdAt).getTime();
       if (t < start.getTime()) return;
       const idx = Math.min(

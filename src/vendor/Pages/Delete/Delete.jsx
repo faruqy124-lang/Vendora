@@ -60,7 +60,14 @@ export default function DeleteProductModal({
     setIsDeleting(true);
     onDeleteState({ ...deletedProduct, status: "loading" });
     try {
-      await api.delete(`/products/${p._id}`);
+      const response = await api.delete(`/products/${p._id}`);
+      const deleteResult = response.data || {};
+      onConfirm(p._id);
+      onDeleteState({
+        ...deletedProduct,
+        status: deleteResult.refundFailed ? "error" : "success",
+        message: deleteResult.message,
+      });
     } catch (err) {
       console.log("Delete failed:", err.response?.data || err.message);
       setIsDeleting(false);
@@ -69,8 +76,6 @@ export default function DeleteProductModal({
     }
 
     setIsDeleting(false);
-    onConfirm(p._id);
-    onDeleteState({ ...deletedProduct, status: "success" });
   };
 
   return (
