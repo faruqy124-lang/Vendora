@@ -17,6 +17,15 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let cancelled = false;
 
+    // Authentication is carried by the backend's HTTP-only cookie. Remove the
+    // legacy localStorage copy (which may contain an old JWT) without using it
+    // to establish the current user.
+    try {
+      window.localStorage.removeItem("user");
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
+
     api.get("/me")
       .then((res) => { if (!cancelled) setUser(res.data.data ?? null); })
       .catch(() => { if (!cancelled) setUser(null); })

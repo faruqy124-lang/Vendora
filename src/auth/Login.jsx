@@ -39,7 +39,6 @@ const Login = ({ role }) => {
       }
       setUser(user);
 
-      localStorage.setItem("user", JSON.stringify(user));
       const routes = {
         user: "/dashboard",
         vendor: "/vendor/dashboard",

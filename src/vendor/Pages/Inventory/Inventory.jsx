@@ -2,7 +2,7 @@ import "./inventory.css";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, CircleAlert, Image as ImageIcon } from "lucide-react";
 import ClassicLoader from "../../../components/Animation";
-import useAutoDismissNotice from "../../../hooks/useAutoDismissNotice";
+import useAutoDismissNotice from "../../../Hooks/useAutoDismissNotice";
 import Header from "../../../user/Components/Header/Header";
 import Sidebar from "../../../user/Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";

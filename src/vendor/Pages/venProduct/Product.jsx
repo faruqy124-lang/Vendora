@@ -17,7 +17,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import api from "../../../services/Api";
 import { publishDataChange } from "../../../services/DataSync";
-import useAutoDismissNotice from "../../../hooks/useAutoDismissNotice";
+import useAutoDismissNotice from "../../../Hooks/useAutoDismissNotice";
 
 // Capitalizes the first letter of every word (your original helper)
 const titleCase = (str = "") =>

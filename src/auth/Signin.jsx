@@ -96,7 +96,6 @@ const Signin = () => {
       const newUser = res.data.data;
       if (newUser) {
         setUser(newUser);
-        localStorage.setItem("user", JSON.stringify(newUser));
       }
 
       setTimeout(() => {
