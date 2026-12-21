@@ -697,9 +697,6 @@ const VendorItem = ({ rank, name, amount, width }) => (
       <span className="vendor-name">{name}</span>
       <span className="vendor-amount">{amount}</span>
     </div>
-    <div className="progress-bar">
-      <div className="progress-fill" style={{ width }}></div>
-    </div>
   </div>
 );
 
