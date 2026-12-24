@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import "./ProductPage.css";
-import Header from "../Header/Header";
-import { useAuth } from "../../../content/Auth.content";
-import Sidebar from "../SideBar/Sidebar ";
 import api from "../../../services/Api"; // adjust the path if needed
-import { ShoppingCart } from "lucide-react";
+import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { subscribeDataChanges } from "../../../services/DataSync";
 
 export default function ProductPage({ product: productProp }) {
-  const { user } = useAuth();
-  const { id } = useParams(); // from the URL /products/:id
+  const navigate = useNavigate();
+  const { id } = useParams(); // from /dashboard/product-preview/:id
 
   // ---- Load the product (skipped if a product prop is passed in) ----
   const [fetched, setFetched] = useState(null);
@@ -61,26 +58,21 @@ export default function ProductPage({ product: productProp }) {
   const reviews = p.reviews || [];
   const recommended = p.recommended || [];
 
-  const inStock = Number(p.stock) > 0;
+  const stock = Number(p.stock || 0);
+  const inStock = stock > 0;
   const price = Number(p.price || 0);
 
   return (
-    <>
-      {<Header />}
-      {<Sidebar role={user?.role} />}
-
-      {/* Main Product Hero Section */}
-      <section className="content-section">
-        <main className="main-wrapper">
-          <div className="container">
+    <div className="pp-page-content">
+          {/* Main Product Hero Section */}
             <div className="pp-hero">
               {/* Left Column: Images */}
               <div className="pp-gallery">
                 <div className="pp-gallery__main">
                   <div className="pp-gallery__badges">
-                    <button className="pp-badge-btn">
+                    {/* <button className="pp-badge-btn">
                       <i className="material-symbols-outlined">360</i> 360° Spin
-                    </button>
+                    </button> */}
                   </div>
                   <img
                     src={images[active]?.url || "YOUR-MAIN-IMAGE-LINK"}
@@ -133,13 +125,18 @@ export default function ProductPage({ product: productProp }) {
                           verified
                         </i>
                       </div>
-                      <div className="pp-vendor__rating">
-                        <span className="pp-stars">★★★★★</span> 4.9 (1,420
-                        orders)
-                      </div>
+                    
                     </div>
                   </div>
-                  <span className="pp-top-merchant">Top Merchant</span>
+                  <button
+                    type="button"
+                    className="pp-back-dashboard"
+                    aria-label="Back to dashboard"
+                    title="Back to dashboard"
+                    onClick={() => navigate("/dashboard")}
+                  >
+                    <ArrowLeft size={20} aria-hidden="true" />
+                  </button>
                 </div>
 
                 <h1 className="pp-title">{p.name || "Product Name"}</h1>
@@ -160,10 +157,12 @@ export default function ProductPage({ product: productProp }) {
                   </div>
                 </div>
 
-                <div className="pp-stock-alert">
-                  {inStock
-                    ? `In stock (${p.stock} units left)`
-                    : "Out of stock"}
+                <div className={`pp-stock-alert${stock <= 0 ? " pp-stock-alert--out" : stock <= 5 ? " pp-stock-alert--low" : ""}`}>
+                  {stock <= 0
+                    ? "Out of Stock"
+                    : stock <= 5
+                      ? `Only ${stock} left`
+                      : "In Stock"}
                   <span className="pp-fast-tag">Fast Fulfillment</span>
                 </div>
 
@@ -412,9 +411,6 @@ export default function ProductPage({ product: productProp }) {
                 ))}
               </div>
             </div>
-          </div>
-        </main>
-      </section>
-    </>
+    </div>
   );
 }

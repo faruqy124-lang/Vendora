@@ -1,10 +1,10 @@
 import "./Dashboard.css";
+import { Outlet } from "react-router-dom";
 import Header from "../../Components/Header/Header";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import Badges from "../../Components/Badge/Badge";
 import { useAuth } from "../../../content/Auth.content";
 import  { Product } from "../../Components/product/Product";
-import ProductPage from "../../Components/Preview/ProductPage";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -18,24 +18,18 @@ const Dashboard = () => {
 
       <section className="content-section">
         <main className="main-wrapper">
-          <div className="container">
-            {/* <!-- Hero Banner --> */}
-            {<Badges />}
-
-
-            {/* <!-- Product Grid --> */}
-            <section>
-              <div >
-               {<Product />}
-              </div>
-
-
-            </section>
-          </div>
+          <div className="container"><Outlet /></div>
         </main>
       </section>
     </>
   );
 };
+
+export const DashboardHome = () => (
+  <>
+    <Badges />
+    <section><Product /></section>
+  </>
+);
 
 export default Dashboard;

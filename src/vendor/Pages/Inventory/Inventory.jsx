@@ -1,5 +1,6 @@
 import "./inventory.css";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, CircleAlert, Image as ImageIcon } from "lucide-react";
 import ClassicLoader from "../../../components/Animation";
 import useAutoDismissNotice from "../../../Hooks/useAutoDismissNotice";
@@ -10,6 +11,7 @@ import useProducts from "../../../Hooks/GetProduct";
 import DeleteProductModal from "../Delete/Delete";
 
 const Inventory = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const { products, setProducts, loading, error, publishProductsChanged } =
@@ -161,7 +163,12 @@ const Inventory = () => {
                           </div>
 
                           <div className="action-btn">
-                            <button className="btn-add-cart">Edit</button>
+                            <button
+                              className="btn-add-cart"
+                              onClick={() => navigate(`/vendor/products?edit=${encodeURIComponent(product._id)}`)}
+                            >
+                              Edit
+                            </button>
                             <button
                               className="btn-add-cart"
                               onClick={() => handleOpenDeleteModal(product)}

@@ -162,11 +162,29 @@ input {
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+  min-height: 20px;
 }
 
 .in-stock {
   color: var(--success-color);
   font-weight: 500;
+}
+
+.cart-stock-status {
+  display: inline-flex;
+  align-items: center;
+  min-width: 86px;
+  min-height: 20px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.cart-stock-status.low-stock {
+  color: #b45309;
+}
+
+.cart-stock-status.out-of-stock {
+  color: #dc2626;
 }
 
 .text-green {

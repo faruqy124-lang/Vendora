@@ -5,12 +5,14 @@ import LandingHTML from "./body/LandingHTML.jsx";
 import Login from "./auth/Login.jsx";
 import Signin from "./auth/Signin.jsx";
 import NotFound from "./pages/NotFound.jsx";
-import Dashboard from "./user/Pages/Dashboard/Dashboard.jsx";
+import Dashboard, { DashboardHome } from "./user/Pages/Dashboard/Dashboard.jsx";
 import VendoraDashboard from "./vendor/Pages/venDashboard/VendoraDashboard.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
 import PublicOnlyRoute from "./components/PublicOnlyRoute.jsx";
 import { DashboardRider } from "./Riders/pages/DashboardRider.jsx";
 import AdminDashboard from "./Admin/pages/AdminDashboard.jsx";
+import AdminLayout from "./Admin/layout/AdminLayout.jsx";
+import AdminVendors from "./Admin/pages/Vendors/AdminVendors.jsx";
 import UploadProduct from "./vendor/Pages/venProduct/Product.jsx";
 import Inventory from "./vendor/Pages/Inventory/Inventory.jsx";
 import ProductPage from "./user/Components/Preview/ProductPage.jsx";
@@ -33,8 +35,10 @@ function App() {
 
       {/* user only */}
       <Route element={<RoleRoute allowedRoles={["user"]} />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/products/:id" element={<ProductPage />} />
+        <Route path="/dashboard" element={<Dashboard />}>
+          <Route index element={<DashboardHome />} />
+          <Route path="product-preview/:id" element={<ProductPage />} />
+        </Route>
         <Route path="/cart" element={<Cart /> } />
         <Route path="/orders" element = {<Order /> } />
       </Route>
@@ -54,7 +58,11 @@ function App() {
 
       {/* rider only */}
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="vendors" element={<AdminVendors />} />
+          <Route path="vendors/:vendorId" element={<AdminVendors />} />
+        </Route>
       </Route>
       {/* 404 */}
       <Route path="*" element={<NotFound />} />

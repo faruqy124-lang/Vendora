@@ -60,7 +60,19 @@ export const Cart = () => {
                     <p>Your cart is empty.</p>
                   ) : (
                     <div>
-                      {cartItems.map((item) => (
+                      {cartItems.map((item) => {
+                        const stock = Number(item.product?.stock || 0);
+                        const stockLabel = stock <= 0
+                          ? "Out of Stock"
+                          : stock <= 5
+                            ? `Only ${stock} left`
+                            : "In Stock";
+                        const stockClass = stock <= 0
+                          ? "out-of-stock"
+                          : stock <= 5
+                            ? "low-stock"
+                            : "in-stock";
+                        return (
                         <div className="cart-item" key={item.product._id}>
                           <div className="item-img">
                             <img
@@ -79,7 +91,7 @@ export const Cart = () => {
                                 {item.product?.vendor?.businessName}
                               </i>{" "}
                               {}
-                              &bull; <span className="in-stock">In Stock</span>
+                              &bull; <span className={`cart-stock-status ${stockClass}`}>{stockLabel}</span>
                             </p>
                           </div>
 
@@ -119,7 +131,8 @@ export const Cart = () => {
                             <i className="ph ph-trash">{<LucideTrash2 />}</i>
                           </button>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

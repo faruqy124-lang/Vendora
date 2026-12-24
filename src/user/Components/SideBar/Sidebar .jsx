@@ -136,7 +136,7 @@ const Sidebar = ({ role }) => {
         {activeLinks.map((link, index) => {
           const isActive =
             location.pathname === link.path ||
-            (location.pathname.startsWith(link.path) && link.path !== "/");
+            (link.path !== "/" && location.pathname.startsWith(`${link.path}/`));
 
           return (
             <Link

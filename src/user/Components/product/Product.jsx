@@ -96,6 +96,7 @@ export const Product = () => {
             ) : (
               products.map((product) => {
                 const isAdded = addedIds.includes(product._id);
+                const stock = Number(product.stock ?? 0);
                 return (
                   <article className="vs-product" key={product._id}>
                     <div className="vs-product__image-wrap">
@@ -103,7 +104,7 @@ export const Product = () => {
                         className="vs-product__image"
                         src={product.images?.[0]?.url}
                         alt={product.name}
-                        onClick={() => navigate(`/products/${product._id}`)}
+                        onClick={() => navigate(`/dashboard/product-preview/${product._id}`)}
                       />
                       <span className="vs-product__escrow">{<Heart />}</span>
                     </div>
@@ -120,8 +121,14 @@ export const Product = () => {
                       <h3 className="vs-product__title">{product.name}</h3>
                       <p className="vs-product__desc">{product.description}</p>
                       <p className="vs-product__stock">
-                        <span className="vs-dot"></span> {product.stock} units
-                        in stock
+                        <span className="vs-dot"></span>
+                        <span className="vs-product__stock-label">
+                          {stock === 0
+                            ? "Out of Stock"
+                            : stock <= 5
+                              ? `Only ${stock} left`
+                              : "In Stock"}
+                        </span>
                       </p>
                     </div>
 

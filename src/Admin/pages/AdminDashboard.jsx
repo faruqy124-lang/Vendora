@@ -1,6 +1,4 @@
-import Header from "../../user/Components/Header/Header";
 import { Navigate } from "react-router-dom";
-import Sidebar from "../../user/Components/SideBar/Sidebar ";
 import { useAuth } from "../../content/Auth.content";
 import "./AdminDashboard.css";
 import {
@@ -388,12 +386,7 @@ const AdminDashboard = () => {
   return (
     <>
       <title>Vendora - Dashboard</title>
-      <Header />
-      <Sidebar role={user.role} />
-      <section className="content-section">
-        <main className="main-wrapper">
-          <div className="container">
-            <div className="dashboard-content">
+      <div className="dashboard-content">
               {/* Top Header Area */}
               <div className="page-header">
                 <div className="header-left">
@@ -680,10 +673,7 @@ const AdminDashboard = () => {
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-        </main>
-      </section>
+      </div>
     </>
   );
 };
