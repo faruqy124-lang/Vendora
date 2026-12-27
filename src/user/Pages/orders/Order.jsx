@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../../Components/Header/Header";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
 import "./Order.css";
 import { Link, useLocation } from "react-router-dom";
-import { MoveRight } from "lucide-react";
+import { MoveRight, PackageCheck, ShoppingBag } from "lucide-react";
 
 import { useOrders } from "../../../Hooks/UseOrder";
 import { cancelMyOrder, getMyOrders, getMyRefunds } from "../../../Hooks/Order.hook";
@@ -113,14 +113,35 @@ export const Order = () => {
                 <ClassicLoader size={30} />
               </div>
             ) : error ? (
-              <p>Could not load orders: {error}</p>
-            ) : orders.length === 0 ? (
-              <div>
-                <p>You have no orders yet.</p>
-                <Link to="/dashboard" className="continue-link">
-                  Start shopping {<MoveRight />}
-                </Link>
+              <div className="customer-orders-error" role="alert">
+                <span className="customer-orders-error__icon" aria-hidden="true">!</span>
+                <div>
+                  <strong>We couldn’t load your orders</strong>
+                  <p>{error}</p>
+                </div>
               </div>
+            ) : orders.length === 0 ? (
+              <section className="customer-orders-empty" aria-labelledby="customer-orders-empty-title">
+                <div className="customer-orders-empty__art" aria-hidden="true">
+                  <span className="customer-orders-empty__orbit customer-orders-empty__orbit--outer" />
+                  <span className="customer-orders-empty__orbit customer-orders-empty__orbit--inner" />
+                  <span className="customer-orders-empty__bag">
+                    <ShoppingBag size={38} strokeWidth={1.6} />
+                  </span>
+                  <span className="customer-orders-empty__package">
+                    <PackageCheck size={19} strokeWidth={1.8} />
+                  </span>
+                </div>
+                <span className="customer-orders-empty__eyebrow">A LITTLE ROOM FOR SOMETHING GOOD</span>
+                <h1 id="customer-orders-empty-title">No Orders Yet</h1>
+                <p>
+                  Your next great find is waiting. Once you place an order, its
+                  details and delivery updates will appear here.
+                </p>
+                <Link to="/dashboard" className="customer-orders-empty__link">
+                  Start shopping <MoveRight size={17} aria-hidden="true" />
+                </Link>
+              </section>
             ) : (
               orders.map((order) => {
                 const stage = STAGE[order.status] ?? 0;

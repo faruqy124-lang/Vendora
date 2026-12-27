@@ -4,7 +4,7 @@ import { Footer } from '../components/footer/Footer'
 
 const LandingHTML = () => {
   return (
-    <div>
+    <div className="landing-page">
              <Header />
               <BodyContent />
               <Footer />

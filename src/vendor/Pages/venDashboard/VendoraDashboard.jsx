@@ -81,7 +81,7 @@ const VendoraDashboard = () => {
   const { user } = useAuth();
   const showToast = useToast();
   const { products } = useProducts();
-  const { orders, loading, replaceOrder } = useOrders(getVendorOrders);
+  const { orders, loading, error, refresh, replaceOrder } = useOrders(getVendorOrders);
 
   const [days, setDays] = useState(30);
   const [page, setPage] = useState(1);
@@ -526,6 +526,8 @@ const VendoraDashboard = () => {
                 <OrdersVendor
                   orders={orders}
                   loading={loading}
+                  error={error}
+                  onRetry={refresh}
                   replaceOrder={replaceOrder}
                 />
               </div>

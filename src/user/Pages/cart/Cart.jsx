@@ -3,6 +3,7 @@ import Sidebar from "../../Components/SideBar/Sidebar ";
 import { useAuth } from "../../../content/Auth.content";
 import "./Cart.css";
 import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { LucideTrash2, MoveRight } from "lucide-react";
 import { useCart } from "../../../Hooks/Cart.setting";
 import ClassicLoader from "../../../components/Animation";
@@ -13,8 +14,10 @@ export const Cart = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const showToast = useToast();
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const { cartItems, isloading, subtotal, updateQuantity, removeItem } =
     useCart();
+  const hasItems = cartItems.length > 0;
 
   const handleRemoveItem = async (productId) => {
     const result = await removeItem(productId);
@@ -33,7 +36,7 @@ export const Cart = () => {
     updateQuantity(item.product._id, next);
   };
 
-  const totalPrice = subtotal + 500 + 500;
+  const totalPrice = hasItems ? subtotal + 500 + 500 : 0;
 
   return (
     <>
@@ -154,25 +157,27 @@ export const Cart = () => {
                     <span>Subtotal</span>
                     <span>₦{subtotal.toFixed(2)}</span>
                   </div>
-                  <div className="summary-row">
-                    <span>
-                      Shipping <i className="ph ph-info"></i>
-                    </span>
-                    <span>₦500.00</span>
-                  </div>
-                  <div className="summary-row">
-                    <span>
-                      Tax
-                    </span>
-                    <span>₦500.00</span>
-                  </div>
+                  {hasItems && (
+                    <>
+                      <div className="summary-row">
+                        <span>
+                          Shipping <i className="ph ph-info"></i>
+                        </span>
+                        <span>₦500.00</span>
+                      </div>
+                      <div className="summary-row">
+                        <span>Tax</span>
+                        <span>₦500.00</span>
+                      </div>
+                    </>
+                  )}
 
                   <hr className="divider" />
 
                   <div className="total-row">
                     <div className="total-label">
                       <span>Total</span>
-                      <p>Including tax & import fees</p>
+                      <p>{hasItems ? "Including tax & import fees" : "Add items to see your total"}</p>
                     </div>
                     <div className="total-amount">
                       ₦
@@ -185,8 +190,10 @@ export const Cart = () => {
 
                   <CheckoutButton
                     email={user?.email}
+                    disabled={isloading || !hasItems}
+                    onProcessing={() => setIsProcessingPayment(true)}
                     onSuccess={() => navigate("/orders")}
-                    onClose={() => console.log("Payment closed")}
+                    onClose={() => setIsProcessingPayment(false)}
                   />
                 </div>
               </div>
@@ -194,6 +201,13 @@ export const Cart = () => {
           </div>
         </main>
       </section>
+      {isProcessingPayment && (
+        <div className="processing-overlay" role="status" aria-live="polite" aria-atomic="true">
+          <span className="processing-overlay__spinner" aria-hidden="true" />
+          <h2>Confirming your payment</h2>
+          <p>Please wait while we securely verify your order.</p>
+        </div>
+      )}
     </>
   );
 };

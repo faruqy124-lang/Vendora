@@ -101,7 +101,12 @@ const AdminOrders = () => {
     setError("");
 
     getAdminOrderDirectory(
-      { page, limit: PAGE_SIZE, ...(status ? { status } : {}), ...(search ? { search } : {}) },
+      {
+        page,
+        limit: PAGE_SIZE,
+        ...(status ? { status } : {}),
+        ...(search ? { search } : {}),
+      },
       { signal: controller.signal },
     )
       .then((response) => {
@@ -111,7 +116,10 @@ const AdminOrders = () => {
         setSummary(response.summary || { total: 0, byStatus: {} });
       })
       .catch((requestError) => {
-        if (requestError.name !== "CanceledError" && requestError.code !== "ERR_CANCELED") {
+        if (
+          requestError.name !== "CanceledError" &&
+          requestError.code !== "ERR_CANCELED"
+        ) {
           setError(
             requestError.response?.data?.message ||
               "Unable to load marketplace orders. Please try again.",
@@ -130,7 +138,11 @@ const AdminOrders = () => {
     ["Pending Payment", summary.byStatus?.pending_payment || 0, "pending"],
     ["Processing", summary.byStatus?.processing || 0, "processing"],
     ["Shipped", summary.byStatus?.shipped || 0, "shipped"],
-    ["Out for Delivery", summary.byStatus?.out_for_delivery || 0, "out-for-delivery"],
+    [
+      "Out for Delivery",
+      summary.byStatus?.out_for_delivery || 0,
+      "out-for-delivery",
+    ],
     ["Delivered", summary.byStatus?.delivered || 0, "delivered"],
     ["Cancelled", summary.byStatus?.cancelled || 0, "cancelled"],
   ];
@@ -146,7 +158,10 @@ const AdminOrders = () => {
 
       <div className="admin-orders__summary">
         {cards.map(([title, count, tone]) => (
-          <article className={`admin-orders__summary-card admin-orders__summary-card--${tone}`} key={title}>
+          <article
+            className={`admin-orders__summary-card admin-orders__summary-card--${tone}`}
+            key={title}
+          >
             <span>{title}</span>
             <strong>{Number(count).toLocaleString()}</strong>
           </article>
@@ -173,21 +188,34 @@ const AdminOrders = () => {
               setPage(1);
             }}
           >
-            <option value="">All Orders ({Number(summary.total || 0).toLocaleString()})</option>
+            <option value="">
+              All Orders ({Number(summary.total || 0).toLocaleString()})
+            </option>
             {ORDER_STATUSES.map(([value, label]) => (
-              <option value={value} key={value}>{label}</option>
+              <option value={value} key={value}>
+                {label}
+              </option>
             ))}
           </select>
         </label>
       </div>
 
       {loading ? (
-        <p className="admin-orders__state" role="status">Loading orders…</p>
+        <p className="admin-orders__state" role="status">
+          Loading orders…
+        </p>
       ) : error ? (
-        <p className="admin-orders__state admin-orders__state--error" role="alert">{error}</p>
+        <p
+          className="admin-orders__state admin-orders__state--error"
+          role="alert"
+        >
+          {error}
+        </p>
       ) : orders.length === 0 ? (
         <p className="admin-orders__state">
-          {search || status ? "No orders match these filters." : "No orders have been placed yet."}
+          {search || status
+            ? "No orders match these filters."
+            : "No orders have been placed yet."}
         </p>
       ) : (
         <>
@@ -218,29 +246,63 @@ const AdminOrders = () => {
                     <Fragment key={order._id}>
                       <tr key={order._id}>
                         <td>
-                          <span className="admin-orders__reference">{order.reference || "Reference unavailable"}</span>
-                          <span className="admin-orders__secondary">ID : {String(order._id).slice(-8)}</span>
+                          <span className="admin-orders__reference">
+                            {order.reference || "Reference unavailable"}
+                          </span>
+                          <span className="admin-orders__secondary">
+                            ID : {String(order._id).slice(-8)}
+                          </span>
                         </td>
                         <td>
-                          <span className="admin-orders__primary">{customerName(order.customer)}</span>
-                          <span className="admin-orders__secondary">{order.customer?.email || "Email unavailable"}</span>
+                          <span className="admin-orders__primary">
+                            {customerName(order.customer)}
+                          </span>
+                          <span className="admin-orders__secondary">
+                            {order.customer?.email || "Email unavailable"}
+                          </span>
                         </td>
                         <td>
-                          {vendors.length ? vendors.map((vendor, index) => (
-                            <span className="admin-orders__vendor" key={`${order._id}-${index}`}>{vendorName(vendor)}</span>
-                          )) : "Vendor unavailable"}
+                          {vendors.length
+                            ? vendors.map((vendor, index) => (
+                                <span
+                                  className="admin-orders__vendor"
+                                  key={`${order._id}-${index}`}
+                                >
+                                  {vendorName(vendor)}
+                                </span>
+                              ))
+                            : "Vendor unavailable"}
                         </td>
-                        <td>{itemCount} item{itemCount === 1 ? "" : "s"}</td>
-                        <td className="admin-orders__amount">{formatMoney(order.total)}</td>
-                        <td><span className={`admin-orders__badge admin-orders__badge--payment-${order.paymentStatus || "unknown"}`}>{PAYMENT_LABELS[order.paymentStatus] || labelForStatus(order.paymentStatus)}</span></td>
-                        <td><span className={`admin-orders__badge admin-orders__badge--order-${order.status || "unknown"}`}>{labelForStatus(order.status)}</span></td>
+                        <td>
+                          {itemCount} item{itemCount === 1 ? "" : "s"}
+                        </td>
+                        <td className="admin-orders__amount">
+                          {formatMoney(order.total)}
+                        </td>
+                        <td>
+                          <span
+                            className={`admin-orders__badge admin-orders__badge--payment-${order.paymentStatus || "unknown"}`}
+                          >
+                            {PAYMENT_LABELS[order.paymentStatus] ||
+                              labelForStatus(order.paymentStatus)}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={`admin-orders__badge admin-orders__badge--order-${order.status || "unknown"}`}
+                          >
+                            {labelForStatus(order.status)}
+                          </span>
+                        </td>
                         <td>{formatDate(order.createdAt)}</td>
                         <td>
                           <button
                             type="button"
                             className="admin-orders__view"
                             aria-expanded={isExpanded}
-                            onClick={() => setExpandedOrderId(isExpanded ? null : order._id)}
+                            onClick={() =>
+                              setExpandedOrderId(isExpanded ? null : order._id)
+                            }
                           >
                             {isExpanded ? <X size={15} /> : <Eye size={15} />}
                             {isExpanded ? "Close" : "View"}
@@ -248,23 +310,49 @@ const AdminOrders = () => {
                         </td>
                       </tr>
                       {isExpanded && (
-                        <tr className="admin-orders__detail-row" key={`${order._id}-details`}>
+                        <tr
+                          className="admin-orders__detail-row"
+                          key={`${order._id}-details`}
+                        >
                           <td colSpan={9}>
                             <div className="admin-orders__details">
                               <div className="admin-orders__detail-summary">
-                                <p><strong>Subtotal:</strong> {formatMoney(order.subtotal)}</p>
-                                <p><strong>Shipping:</strong> {formatMoney(order.shipping)}</p>
-                                <p><strong>Tax:</strong> {formatMoney(order.tax)}</p>
-                                <p><strong>Payment reference:</strong> {order.reference || "N/A"}</p>
+                                <p>
+                                  <strong>Subtotal:</strong>{" "}
+                                  {formatMoney(order.subtotal)}
+                                </p>
+                                <p>
+                                  <strong>Shipping:</strong>{" "}
+                                  {formatMoney(order.shipping)}
+                                </p>
+                                <p>
+                                  <strong>Tax:</strong> {formatMoney(order.tax)}
+                                </p>
+                                <p>
+                                  <strong>Payment reference:</strong>{" "}
+                                  {order.reference || "N/A"}
+                                </p>
                               </div>
                               <h2>Order items</h2>
                               {(order.items || []).length ? (
                                 <div className="admin-orders__items">
                                   {order.items.map((item, index) => (
-                                    <article className="admin-orders__item" key={`${order._id}-item-${index}`}>
+                                    <article
+                                      className="admin-orders__item"
+                                      key={`${order._id}-item-${index}`}
+                                    >
                                       <div>
-                                        <strong>{item.name || item.product?.name || "Product unavailable"}</strong>
-                                        <span>SKU: {item.sku || item.product?.sku || "N/A"}</span>
+                                        <strong>
+                                          {item.name ||
+                                            item.product?.name ||
+                                            "Product unavailable"}
+                                        </strong>
+                                        <span>
+                                          SKU:{" "}
+                                          {item.sku ||
+                                            item.product?.sku ||
+                                            "N/A"}
+                                        </span>
                                       </div>
                                       <div>
                                         <strong>Vendor</strong>
@@ -272,11 +360,18 @@ const AdminOrders = () => {
                                       </div>
                                       <div>
                                         <strong>Quantity / Price</strong>
-                                        <span>{item.quantity || 0} × {formatMoney(item.price)}</span>
+                                        <span>
+                                          {item.quantity || 0} ×{" "}
+                                          {formatMoney(item.price)}
+                                        </span>
                                       </div>
                                       <div>
                                         <strong>Item status</strong>
-                                        <span>{labelForStatus(item.itemStatus || "active")}</span>
+                                        <span>
+                                          {labelForStatus(
+                                            item.itemStatus || "active",
+                                          )}
+                                        </span>
                                       </div>
                                       {item.cancellationReason && (
                                         <div>
@@ -284,24 +379,41 @@ const AdminOrders = () => {
                                           <span>{item.cancellationReason}</span>
                                         </div>
                                       )}
-                                      {item.refundStatus && item.refundStatus !== "none" && (
-                                        <div>
-                                          <strong>Refund status</strong>
-                                          <span>{labelForStatus(item.refundStatus)}</span>
-                                        </div>
-                                      )}
+                                      {item.refundStatus &&
+                                        item.refundStatus !== "none" && (
+                                          <div>
+                                            <strong>Refund status</strong>
+                                            <span>
+                                              {labelForStatus(
+                                                item.refundStatus,
+                                              )}
+                                            </span>
+                                          </div>
+                                        )}
                                     </article>
                                   ))}
                                 </div>
-                              ) : <p>No item details are recorded for this order.</p>}
+                              ) : (
+                                <p>
+                                  No item details are recorded for this order.
+                                </p>
+                              )}
                               {order.statusHistory?.length > 0 && (
                                 <div className="admin-orders__history">
                                   <h2>Status history</h2>
                                   <ol>
                                     {order.statusHistory.map((entry, index) => (
                                       <li key={`${order._id}-history-${index}`}>
-                                        <span>{labelForStatus(entry.status)}</span>
-                                        <time>{formatDate(entry.at)}</time>
+                                        <span>
+                                          {labelForStatus(entry.status)}
+                                        </span>
+                                        <time
+                                          dateTime={new Date(
+                                            entry.at,
+                                          ).toISOString()}
+                                        >
+                                          {formatDate(entry.at)}
+                                        </time>
                                       </li>
                                     ))}
                                   </ol>
@@ -319,13 +431,29 @@ const AdminOrders = () => {
           </div>
 
           <footer className="admin-orders__pagination">
-            <span>{total.toLocaleString()} matching order{total === 1 ? "" : "s"}</span>
+            <span>
+              {total.toLocaleString()} matching order{total === 1 ? "" : "s"}
+            </span>
             <div>
-              <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1} aria-label="Previous page">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page <= 1}
+                aria-label="Previous page"
+              >
                 <ChevronLeft size={17} />
               </button>
-              <span>Page {page} of {Math.max(totalPages, 1)}</span>
-              <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages} aria-label="Next page">
+              <span>
+                Page {page} of {Math.max(totalPages, 1)}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setPage((current) => Math.min(totalPages, current + 1))
+                }
+                disabled={page >= totalPages}
+                aria-label="Next page"
+              >
                 <ChevronRight size={17} />
               </button>
             </div>

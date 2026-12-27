@@ -5,10 +5,11 @@ import Sidebar from "../../user/Components/SideBar/Sidebar ";
 import OrdersVendor from "../components/Orders.vendor";
 import { useOrders } from "../../Hooks/UseOrder"; // adjust the path
 import { getVendorOrders } from "../../Hooks/Order.hook"; // adjust the path
+import "../Pages/venDashboard/VendorDasboard.css";
 
 export const Ordervend = () => {
   const { user } = useAuth();
-  const { orders, loading, replaceOrder } = useOrders(getVendorOrders);
+  const { orders, loading, error, refresh, replaceOrder } = useOrders(getVendorOrders);
 
   return (
     <>
@@ -21,6 +22,8 @@ export const Ordervend = () => {
             <OrdersVendor
               orders={orders}
               loading={loading}
+              error={error}
+              onRetry={refresh}
               replaceOrder={replaceOrder}
             />
           </div>

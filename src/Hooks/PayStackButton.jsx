@@ -3,7 +3,7 @@ import api from "../services/Api";
 import { useNavigate } from "react-router-dom";
 import { publishDataChange } from "../services/DataSync";
 
-const CheckoutButton = ({ email, onProcessing, onSuccess, onClose }) => {
+const CheckoutButton = ({ email, disabled = false, onProcessing, onSuccess, onClose }) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -33,12 +33,12 @@ const CheckoutButton = ({ email, onProcessing, onSuccess, onClose }) => {
             const verify = await api.get(`/payment/verify/${ref.reference}`);
             if (verify.data?.ok) {
               publishDataChange(["orders", "cart"]);
-              onSuccess?.(verify.data, ref);
+              if (onSuccess) onSuccess(verify.data, ref);
+              else navigate("/orders");
             } else {
               console.error("Verification failed:", verify.data);
               onClose?.();
             }
-            navigate("/orders"); // Navigate to the orders page after successful payment
           } catch (err) {
             console.error("Verify request failed:", err);
             onClose?.();
@@ -62,7 +62,8 @@ const CheckoutButton = ({ email, onProcessing, onSuccess, onClose }) => {
     <button
       className="btn-primary btn-checkout"
       onClick={handleCheckout}
-      disabled={loading}
+      disabled={disabled || loading}
+      type="button"
     >
       {loading ? "Preparing payment..." : "Proceed to checkout"}
       <i className="ph ph-arrow-right"></i>

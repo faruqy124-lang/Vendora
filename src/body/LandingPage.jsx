@@ -469,12 +469,12 @@ export const BodyContent = () => {
                 Join as Rider
               </button>
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
+            <div className="vendor-visual"
+              // style={{
+              //   display: "flex",
+              //   justifyContent: "center",
+              //   alignItems: "center",
+              // }}
             >
               <FaMotorcycle color=" var(--primary)" size={150} />
             </div>
