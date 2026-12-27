@@ -26,14 +26,11 @@ import {
 
 import logo from "../../../assets/logo.png";
 // 👇 1. Import useLocation
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState } from "react";
-import { useAuth } from "../../../content/Auth.content";
+import { Link, useLocation } from "react-router-dom";
+import useLogout from "../../../Hooks/useLogout";
 
 const Sidebar = ({ role }) => {
-  const [isLoading, setisLoading] = useState(false);
-  const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { isLoading, handleLogout } = useLogout();
 
   // 👇 2. Initialize location
   const location = useLocation();
@@ -46,8 +43,8 @@ const Sidebar = ({ role }) => {
       // { name: "Riders", path: "/admin/riders", icon: <FaMotorcycle /> },
       { name: "Orders", path: "/admin/orders", icon: <FaClipboardList /> },
       { name: "Products", path: "/admin/products", icon: <FaBox /> },
-      { name: "Payouts", path: "/admin/payouts", icon: <FaWallet /> },
-      { name: "Reports", path: "/admin/reports", icon: <FaChartBar /> },
+      // { name: "Payouts", path: "/admin/payouts", icon: <FaWallet /> },
+      // { name: "Reports", path: "/admin/reports", icon: <FaChartBar /> },
       // { name: "Support", path: "/admin/support", icon: <FaHeadset /> },
       { name: "Settings", path: "/admin/settings", icon: <FaCog /> },
     ],
@@ -64,6 +61,7 @@ const Sidebar = ({ role }) => {
       { name: "Products", path: "/vendor/products", icon: <FaBox /> },
       { name: "Orders", path: "/vendor/orders", icon: <FaClipboardList /> },
       { name: "Inventory", path: "/vendor/inventory", icon: <FaWarehouse /> },
+      // { name: "Profile", path: "/vendor/profile", icon: <FaUser /> },
       // { name: "Payouts", path: "/vendor/payouts", icon: <FaWallet /> },
       { name: "Analytics", path: "/vendor/analytics", icon: <FaChartBar /> },
       // {
@@ -92,34 +90,11 @@ const Sidebar = ({ role }) => {
 
   const activeLinks = sidebarConfig[role] || sidebarConfig.user;
 
-  const handelLogout = async (e) => {
-    e.preventDefault();
-    if (isLoading) return;
-    setisLoading(true);
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      await logout();
-
-      // 2. Clear local storage
-      localStorage.removeItem("user");
-
-      // 3. Go to login
-      setTimeout(() => {
-        navigate("/login", {
-          replace: true,
-          state: { message: "Logged out successfully" },
-        });
-      });
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setisLoading(false);
-    }
-  };
-
   return (
-    <aside className="sidebar" id="sidebar">
+    <aside
+      className={`sidebar${role === "user" ? " sidebar--user" : ""}${role === "vendor" ? " sidebar--vendor" : ""}${role === "admin" ? " sidebar--admin" : ""}`}
+      id="sidebar"
+    >
       {/* 👇 3. REMOVED the outer <nav> */}
 
       <div className="brand-logo-dash">
@@ -136,13 +111,14 @@ const Sidebar = ({ role }) => {
         {activeLinks.map((link, index) => {
           const isActive =
             location.pathname === link.path ||
-            (link.path !== "/" && location.pathname.startsWith(`${link.path}/`));
+            (link.path !== "/" &&
+              location.pathname.startsWith(`${link.path}/`));
 
           return (
             <Link
               key={index}
               to={link.path}
-              className={`nav-item ${isActive ? "active" : ""}`}
+              className={`nav-item${role === "user" && link.name === "Settings" ? " nav-item--settings" : ""}${link.name === "Profile" ? " nav-item--profile" : ""}${isActive ? " active" : ""}`}
             >
               {link.icon}
               {link.name}
@@ -153,7 +129,7 @@ const Sidebar = ({ role }) => {
         <button
           disabled={isLoading}
           className={`nav-item logOut ${isLoading ? "logging-out" : ""}`}
-          onClick={handelLogout}
+          onClick={handleLogout}
         >
           {isLoading ? (
             <>

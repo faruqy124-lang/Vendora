@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { FaCheckCircle, FaExclamationCircle, FaInfoCircle, FaTimes, FaExclamationTriangle } from "react-icons/fa";
+import { FaCheckCircle, FaExclamationCircle, FaInfoCircle, FaTimes, FaExclamationTriangle, FaHeart } from "react-icons/fa";
 import "./ToastNotifications.css";
 
 const ToastContext = createContext(null);
@@ -40,10 +40,15 @@ export const ToastProvider = ({ children }) => {
     exitTimers.current.set(id, exitTimer);
   }, []);
 
-  const showToast = useCallback((message, type = "error") => {
+  const showToast = useCallback((message, type = "error", details = null) => {
     if (typeof message !== "string" || !message.trim()) return;
     const id = ++nextId.current;
-    setToasts((current) => [...current, { id, message: message.trim(), type: icons[type] ? type : "info" }]);
+    setToasts((current) => [...current, {
+      id,
+      message: message.trim(),
+      type: icons[type] ? type : "info",
+      product: details?.product || null,
+    }]);
     const autoTimer = window.setTimeout(() => dismissToast(id), 5000);
     autoDismissTimers.current.set(id, autoTimer);
   }, [dismissToast]);
@@ -52,12 +57,26 @@ export const ToastProvider = ({ children }) => {
     <ToastContext.Provider value={showToast}>
       {children}
       <div className="toast-viewport" aria-live="polite" aria-atomic="false">
-        {toasts.map(({ id, message, type, leaving }) => {
+        {toasts.map(({ id, message, type, product, leaving }) => {
           const Icon = icons[type];
           return (
             <div key={id} className={`app-toast app-toast--${type}${leaving ? " app-toast--leaving" : ""}`} role="status">
-              <Icon className="app-toast__icon" aria-hidden="true" />
-              <span className="app-toast__message">{message}</span>
+              {product ? (
+                <>
+                  {product.image && <img className="app-toast__product-image" src={product.image} alt="" />}
+                  <div className="app-toast__product-content">
+                    <strong className="app-toast__product-name">
+                      <FaHeart aria-hidden="true" /> {product.name || "Product"}
+                    </strong>
+                    <span className="app-toast__message">{message}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Icon className="app-toast__icon" aria-hidden="true" />
+                  <span className="app-toast__message">{message}</span>
+                </>
+              )}
               <button className="app-toast__close" type="button" aria-label="Dismiss notification" onClick={() => dismissToast(id)}><FaTimes aria-hidden="true" /></button>
             </div>
           );

@@ -215,7 +215,7 @@ const Inventory = () => {
             </section>
 
             {/* Reviews Section (static placeholder content) */}
-            <div className="reviews-section">
+            {/* <div className="reviews-section">
               <div className="reviews-header">
                 <h2>Verified Customer Reviews & Feedback</h2>
                 <div className="overall-rating">
@@ -274,7 +274,7 @@ const Inventory = () => {
                   </div>
                 </div>
               </div>
-            </div>
+            </div> */}
           </div>
         </main>
       </section>

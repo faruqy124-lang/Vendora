@@ -7,7 +7,9 @@ import ClassicLoader from "../../../components/Animation";
 import { FaHeart, FaSearch } from "react-icons/fa";
 import { Heart, Search, Verified } from "lucide-react";
 import { useCart } from "../../../Hooks/Cart.setting";
-import { subscribeDataChanges } from "../../../services/DataSync";
+import { publishDataChange, subscribeDataChanges } from "../../../services/DataSync";
+import { addToWishlist, getWishlist, removeFromWishlist } from "../../../Hooks/Wishlist.hook";
+import { getApiErrorMessage, useToast } from "../../../components/ToastNotifications";
 
 export const Product = () => {
   const [loading, setLoading] = useState(true);
@@ -15,6 +17,9 @@ export const Product = () => {
   const [products, setProducts] = useState([]);
   // 2. Track which product IDs have been added to cart
   const [addedIds, setAddedIds] = useState([]);
+  const [wishlistIds, setWishlistIds] = useState(() => new Set());
+  const [wishlistPendingIds, setWishlistPendingIds] = useState(() => new Set());
+  const showToast = useToast();
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -33,9 +38,62 @@ export const Product = () => {
     return subscribeDataChanges("products", fetchProducts);
   }, [fetchProducts]);
 
+  const fetchWishlist = useCallback(async () => {
+    try {
+      const wishlist = await getWishlist();
+      setWishlistIds(new Set(wishlist
+        .map((entry) => entry.product?._id || entry.product)
+        .filter(Boolean)
+        .map(String)));
+    } catch (error) {
+      console.error("Wishlist fetch failed:", error.response?.data || error.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchWishlist();
+    return subscribeDataChanges("wishlist", fetchWishlist);
+  }, [fetchWishlist]);
+
   const navigate = useNavigate();
 
   const { addToCart, cartItems } = useCart();
+
+  const toggleWishlist = async (product) => {
+    const productId = String(product._id);
+    if (wishlistPendingIds.has(productId)) return;
+
+    setWishlistPendingIds((current) => new Set(current).add(productId));
+    const isFavorite = wishlistIds.has(productId);
+    try {
+      if (isFavorite) {
+        await removeFromWishlist(productId);
+        setWishlistIds((current) => {
+          const next = new Set(current);
+          next.delete(productId);
+          return next;
+        });
+        showToast("Removed from your wishlist", "info", {
+          product: { name: product.name, image: product.images?.[0]?.url },
+        });
+      } else {
+        await addToWishlist(productId);
+        setWishlistIds((current) => new Set(current).add(productId));
+        showToast("Added to your wishlist", "success", {
+          product: { name: product.name, image: product.images?.[0]?.url },
+        });
+      }
+      publishDataChange("wishlist");
+    } catch (error) {
+      showToast(getApiErrorMessage(error), "error");
+    } finally {
+      setWishlistPendingIds((current) => {
+        const next = new Set(current);
+        next.delete(productId);
+        return next;
+      });
+    }
+  };
 
   const handleAddOrGo = async (productId) => {
     if (addedIds.includes(productId)) {
@@ -106,7 +164,22 @@ export const Product = () => {
                         alt={product.name}
                         onClick={() => navigate(`/dashboard/product-preview/${product._id}`)}
                       />
-                      <span className="vs-product__escrow">{<Heart />}</span>
+                      <button
+                        type="button"
+                        className={`vs-product__escrow${wishlistIds.has(String(product._id)) ? " is-favorited" : ""}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleWishlist(product);
+                        }}
+                        disabled={wishlistPendingIds.has(String(product._id))}
+                        aria-label={`${wishlistIds.has(String(product._id)) ? "Remove" : "Add"} ${product.name} ${wishlistIds.has(String(product._id)) ? "from" : "to"} wishlist`}
+                        aria-pressed={wishlistIds.has(String(product._id))}
+                      >
+                        <Heart
+                          size={18}
+                          fill={wishlistIds.has(String(product._id)) ? "currentColor" : "none"}
+                        />
+                      </button>
                     </div>
 
                     <div className="vs-product__body">
@@ -140,7 +213,7 @@ export const Product = () => {
                         </div>
                       </div>
                       <button
-                        className="vs-btn vs-btn--primary vs-btn--block"
+                        className=" vs-btn vs-btn--primary vs-btn--block"
                         onClick={() => handleAddOrGo(product._id)}
                         style={
                           isAdded

@@ -40,6 +40,9 @@ export const getAllOrders = (status) =>
     "orders",
   );
 
+export const getAdminOrderDirectory = (params = {}, config = {}) =>
+  api.get("/orders/admin/management", { params, ...config }).then((res) => res.data);
+
 // ---------- Shared helpers ----------
 export const ORDER_STATUS_LABELS = {
   pending_payment: "Pending payment",

@@ -1,223 +1,250 @@
-import React from 'react';
-import './Wishlist.css';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Heart, ShoppingBag, ShoppingCart } from "lucide-react";
+import { Link } from "react-router-dom";
+import { publishDataChange, subscribeDataChanges } from "../../../services/DataSync";
+import { getWishlist, removeFromWishlist } from "../../../Hooks/Wishlist.hook";
+import { useCart } from "../../../Hooks/Cart.setting";
+import { getApiErrorMessage, useToast } from "../../../components/ToastNotifications";
+import { useAuth } from "../../../content/Auth.content";
+import Sidebar from "../../Components/SideBar/Sidebar ";
+import Header from "../../Components/Header/Header";
+import "./Wishlist.css";
+
+const formatPrice = (price) =>
+  `₦${Number(price || 0).toLocaleString("en-NG", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const vendorName = (vendor) =>
+  vendor?.businessName ||
+  [vendor?.firstName, vendor?.lastName].filter(Boolean).join(" ") ||
+  "Vendor unavailable";
 
 const Wishlist = () => {
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("recent");
+  const [pendingIds, setPendingIds] = useState(() => new Set());
+  const { addToCart } = useCart();
+  const showToast = useToast();
+  const { user } = useAuth();
+
+  const loadWishlist = useCallback(async () => {
+    setError("");
+    try {
+      setEntries(await getWishlist());
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWishlist();
+    return subscribeDataChanges("wishlist", loadWishlist);
+  }, [loadWishlist]);
+
+  const savedProducts = useMemo(
+    () => entries
+      .filter((entry) => entry.product)
+      .map((entry) => ({ ...entry.product, savedAt: entry.addedAt })),
+    [entries],
+  );
+
+  const inStockCount = savedProducts.filter((product) =>
+    product.status === "published" && Number(product.stock) > 0 && !product.deletedAt,
+  ).length;
+
+  const visibleProducts = useMemo(() => {
+    const result = filter === "in-stock"
+      ? savedProducts.filter((product) =>
+          product.status === "published" && Number(product.stock) > 0 && !product.deletedAt,
+        )
+      : [...savedProducts];
+
+    return result.sort((a, b) => {
+      if (sort === "price-low") return Number(a.price) - Number(b.price);
+      if (sort === "price-high") return Number(b.price) - Number(a.price);
+      return new Date(b.savedAt || 0) - new Date(a.savedAt || 0);
+    });
+  }, [filter, savedProducts, sort]);
+
+  const removeProduct = async (product) => {
+    const id = String(product._id);
+    if (pendingIds.has(id)) return;
+    setPendingIds((current) => new Set(current).add(id));
+    try {
+      await removeFromWishlist(id);
+      setEntries((current) => current.filter((entry) => String(entry.product?._id) !== id));
+      publishDataChange("wishlist");
+      showToast("Removed from your wishlist", "info", {
+        product: { name: product.name, image: product.images?.[0]?.url },
+      });
+    } catch (requestError) {
+      showToast(getApiErrorMessage(requestError), "error");
+    } finally {
+      setPendingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const moveToCart = async (product) => {
+    const result = await addToCart(product._id, 1);
+    if (!result?.ok) {
+      showToast(result?.message || "Unable to add this product to your cart.", "error");
+      return;
+    }
+    showToast("Added to your cart", "success");
+  };
+
+  const retryLoad = () => {
+    setLoading(true);
+    loadWishlist();
+  };
+
   return (
-    <section className="content-section">
-      <main className="main-wrapper">
-        <div className="container">
-          
-          {/* Page Header */}
-          <div className="page-header">
-            <div className="header-left">
-              <h1>My Wishlist</h1>
-              <span className="badge">6 Saved Items</span>
-            </div>
-            <div className="header-right">
-              <p className="subtitle">Saved items, price-drop alerts, and quick escrow checkout</p>
-              <button className="btn-primary move-all-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                Move All to Cart
-              </button>
-            </div>
+    <>
+      <Header />
+      <Sidebar role={user?.role || "user"} />
+      <section className="content-section wishlist-page">
+        <main className="main-wrapper">
+          <div className="container">
+            <section className="wishlist-page__content">
+              <header className="wishlist-page__header">
+                <div className="wishlist-page__heading-copy">
+                  <span className="wishlist-page__eyebrow">YOUR COLLECTION</span>
+                  <h1>My Wishlist</h1>
+                  <p>Your saved products, all in one place.</p>
+                </div>
+                <div className="wishlist-page__saved-count" aria-live="polite">
+                  <Heart size={17} aria-hidden="true" />
+                  <span><strong>{savedProducts.length}</strong> saved {savedProducts.length === 1 ? "item" : "items"}</span>
+                </div>
+              </header>
+
+              {!loading && !error && savedProducts.length > 0 && (
+                <div className="wishlist-page__toolbar">
+                  <div className="wishlist-page__filters" aria-label="Filter wishlist products">
+                    <button
+                      type="button"
+                      className={`wishlist-page__filter${filter === "all" ? " is-active" : ""}`}
+                      onClick={() => setFilter("all")}
+                    >
+                      All products <span>{savedProducts.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`wishlist-page__filter${filter === "in-stock" ? " is-active" : ""}`}
+                      onClick={() => setFilter("in-stock")}
+                    >
+                      In stock <span>{inStockCount}</span>
+                    </button>
+                  </div>
+                  <div className="wishlist-page__tools">
+                    <label className="wishlist-page__sort">
+                      <span>Sort</span>
+                      <select value={sort} onChange={(event) => setSort(event.target.value)}>
+                        <option value="recent">Recently added</option>
+                        <option value="price-low">Price: low to high</option>
+                        <option value="price-high">Price: high to low</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {loading ? (
+                <div className="wishlist-page__state" role="status">
+                  <span className="wishlist-page__spinner" aria-hidden="true" />
+                  <strong>Loading your wishlist</strong>
+                  <span>Your saved products will be here in a moment.</span>
+                </div>
+              ) : error ? (
+                <div className="wishlist-page__state wishlist-page__state--error" role="alert">
+                  <strong>We couldn’t load your wishlist</strong>
+                  <span>{error}</span>
+                  <button type="button" onClick={retryLoad}>Try again</button>
+                </div>
+              ) : savedProducts.length === 0 ? (
+                <div className="wishlist-page__empty">
+                  <div className="wishlist-page__empty-art" aria-hidden="true">
+                    <span className="wishlist-page__empty-orbit wishlist-page__empty-orbit--one" />
+                    <span className="wishlist-page__empty-orbit wishlist-page__empty-orbit--two" />
+                    <span className="wishlist-page__empty-heart"><Heart size={42} strokeWidth={1.7} /></span>
+                  </div>
+                  <h2>Your wishlist is empty</h2>
+                  <p>Save products you love and find them here whenever you’re ready.</p>
+                  <Link className="wishlist-page__browse" to="/dashboard">
+                    <ShoppingBag size={17} /> Browse Products
+                  </Link>
+                </div>
+              ) : visibleProducts.length === 0 ? (
+                <div className="wishlist-page__no-results">
+                  <Heart size={22} aria-hidden="true" />
+                  <p>No saved products are currently in stock.</p>
+                  <button type="button" onClick={() => setFilter("all")}>View all saved products</button>
+                </div>
+              ) : (
+                <div className="wishlist-page__grid">
+                  {visibleProducts.map((product) => {
+                    const inStock = product.status === "published" && Number(product.stock) > 0 && !product.deletedAt;
+                    return (
+                      <article className="wishlist-product" key={product._id}>
+                        <div className="wishlist-product__image-wrap">
+                          {product.images?.[0]?.url ? (
+                            <img src={product.images[0].url} alt={product.name || "Saved product"} />
+                          ) : (
+                            <div className="wishlist-product__image-fallback" aria-hidden="true">
+                              <ShoppingBag size={28} />
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            className="wishlist-product__remove"
+                            onClick={() => removeProduct(product)}
+                            disabled={pendingIds.has(String(product._id))}
+                            aria-label={`Remove ${product.name || "product"} from wishlist`}
+                            title="Remove from wishlist"
+                          >
+                            <Heart size={18} fill="currentColor" />
+                          </button>
+                        </div>
+                        <div className="wishlist-product__body">
+                          <span className="wishlist-product__vendor">{vendorName(product.vendor)}</span>
+                          <h2 title={product.name}>{product.name || "Product unavailable"}</h2>
+                          <div className="wishlist-product__price-row">
+                            <strong>{formatPrice(product.price)}</strong>
+                            <span className={`wishlist-product__stock${inStock ? " is-available" : " is-unavailable"}`}>
+                              <i aria-hidden="true" /> {inStock ? "In stock" : "Out of stock"}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="wishlist-product__cart"
+                            onClick={() => moveToCart(product)}
+                            disabled={!inStock}
+                          >
+                            <ShoppingCart size={16} />
+                            {inStock ? "Add to Cart" : "Unavailable"}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
-
-          {/* Filter Bar */}
-          <div className="filter-bar">
-            <div className="filter-pills">
-              <button className="pill active">All (6)</button>
-              <button className="pill">In Stock (5)</button>
-              <button className="pill">Price Drops (2)</button>
-            </div>
-            <div className="sort-dropdown">
-              <span>Sort by:</span>
-              <select className="sort-select">
-                <option>Recently Added</option>
-                <option>Price: Low to High</option>
-                <option>Price: High to Low</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Product Grid */}
-          <div className="product-grid">
-            
-            {/* Product 1 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Wireless ANC Headphones" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">TechNova Store</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">Wireless ANC Headphones</h3>
-                <div className="price-row">
-                  <span className="current-price">$89.99</span>
-                  <span className="original-price">$119.99</span>
-                  <span className="price-drop-tag">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
-                    Price Drop
-                  </span>
-                </div>
-                <div className="stock-status in-stock">
-                  <span className="dot"></span> In Stock
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-            {/* Product 2 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1589492477829-5e65395b66cc?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Magnetic MagSafe Stand" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">Apex Electronics</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">Magnetic MagSafe Stand</h3>
-                <div className="price-row">
-                  <span className="current-price">$34.00</span>
-                </div>
-                <div className="stock-status in-stock">
-                  <span className="dot"></span> In Stock
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-            {/* Product 3 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="USB-C 100W GaN Charger" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">CyberGear Dynamics</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">USB-C 100W GaN Charger</h3>
-                <div className="price-row">
-                  <span className="current-price">$45.00</span>
-                  <span className="original-price">$59.99</span>
-                  <span className="price-drop-tag">
-                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
-                     Price Drop
-                  </span>
-                </div>
-                <div className="stock-status low-stock">
-                  <span className="dot"></span> Low Stock: 2 left
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-            {/* Product 4 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1595225476474-87563907a212?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Mechanical Keyboard" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">CyberGear Dynamics</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">Mechanical Keyboard</h3>
-                <div className="price-row">
-                  <span className="current-price">$129.00</span>
-                </div>
-                <div className="stock-status in-stock">
-                  <span className="dot"></span> In Stock
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-            {/* Product 5 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1625842268584-8f3296236761?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="4K USB-C Hub" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">Apex Electronics</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">4K USB-C Hub</h3>
-                <div className="price-row">
-                  <span className="current-price">$59.00</span>
-                </div>
-                <div className="stock-status in-stock">
-                  <span className="dot"></span> In Stock
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-            {/* Product 6 */}
-            <div className="product-card">
-              <div className="image-container">
-                <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Smart Desk Lamp" />
-                <button className="heart-btn">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                </button>
-              </div>
-              <div className="card-content">
-                <div className="vendor-info">
-                  <span className="vendor-name">TechNova Store</span>
-                  <svg className="verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                </div>
-                <h3 className="product-title">Smart Desk Lamp</h3>
-                <div className="price-row">
-                  <span className="current-price">$64.00</span>
-                </div>
-                <div className="stock-status in-stock">
-                  <span className="dot"></span> In Stock
-                </div>
-                <button className="btn-primary add-to-cart-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </main>
-    </section>
+        </main>
+      </section>
+    </>
   );
 };
 

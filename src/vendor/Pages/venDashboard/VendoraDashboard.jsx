@@ -250,13 +250,13 @@ const VendoraDashboard = () => {
                           {user?.businessName || user?.firstName}.
                         </span>
                       </span>
-                      <span className="vd-badge-verified">Tier 1 Verified</span>
+                    
                     </div>
                     <p className="vd-body-md vd-text-muted vd-mt-xs">
                       Your sales, stock and orders at a glance.
                     </p>
                   </div>
-                  <div className="vd-top-actions">
+                  {/* <div className="vd-top-actions">
                     <button className="vd-btn-outline">
                       <Download size={16} />
                       <span>Statement</span>
@@ -265,7 +265,7 @@ const VendoraDashboard = () => {
                       <CreditCard size={16} />
                       <span>Withdraw</span>
                     </button>
-                  </div>
+                  </div> */}
                 </div>
 
                 {/* Row 1: 6 Stat Cards Grid */}

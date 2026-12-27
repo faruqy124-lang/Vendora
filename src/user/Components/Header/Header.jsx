@@ -46,11 +46,13 @@ const Header = () => {
           </button>
           <div className="user-profile">
             <div className="user-info">
-              <span className="user-initials">{initials}</span>
+              <span className="user-initials ">{initials}</span>
               <div className="user-details">
                 <span className="user-name">{displayName}</span>
                 <span className="user-email">{displayEmail}</span>
-                <span className="user-email">{role}</span>
+                {role && role !== "user" && role !== "vendor" && (
+                  <span className="user-email">{role}</span>
+                )}
               </div>
             </div>
           </div>

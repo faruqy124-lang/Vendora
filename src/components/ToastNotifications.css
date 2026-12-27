@@ -36,6 +36,11 @@
 
 .app-toast__icon { flex: 0 0 auto; font-size: 19px; }
 .app-toast__message { flex: 1; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.app-toast__product-image { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
+.app-toast__product-content { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.app-toast__product-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: #1e293b; font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.app-toast__product-name svg { flex: 0 0 auto; color: #2563eb; font-size: 14px; }
+.app-toast__product-content .app-toast__message { font-size: 12px; color: #64748b; }
 .app-toast__close { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 30px; padding: 0; color: #64748b; background: transparent; border: 0; border-radius: 7px; cursor: pointer; }
 .app-toast__close:hover { color: #0f172a; background: #f1f5f9; }
 .app-toast--leaving { animation: app-toast-exit 220ms ease-in both; }

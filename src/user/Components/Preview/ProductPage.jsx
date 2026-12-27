@@ -172,7 +172,7 @@ export default function ProductPage({ product: productProp }) {
                     <input type="text" value="1" readOnly />
                     <button>+</button>
                   </div>
-                  <button className="pp-btn-cart" disabled={!inStock}>
+                  <button  className="wishlist-product__cart" disabled={!inStock}>
                     <i className="material-symbols-outlined">{<ShoppingCart />}</i>{" "}
                     Add to Cart — ₦{price.toLocaleString()}
                   </button>

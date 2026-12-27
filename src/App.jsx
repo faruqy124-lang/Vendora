@@ -13,6 +13,9 @@ import { DashboardRider } from "./Riders/pages/DashboardRider.jsx";
 import AdminDashboard from "./Admin/pages/AdminDashboard.jsx";
 import AdminLayout from "./Admin/layout/AdminLayout.jsx";
 import AdminVendors from "./Admin/pages/Vendors/AdminVendors.jsx";
+import AdminOrders from "./Admin/pages/Orders/AdminOrders.jsx";
+import AdminProducts from "./Admin/pages/Products/AdminProducts.jsx";
+import AdminReports from "./Admin/pages/AdminReports.jsx";
 import UploadProduct from "./vendor/Pages/venProduct/Product.jsx";
 import Inventory from "./vendor/Pages/Inventory/Inventory.jsx";
 import ProductPage from "./user/Components/Preview/ProductPage.jsx";
@@ -21,6 +24,8 @@ import { Cart } from "./user/Pages/cart/Cart.jsx";
 import { Ordervend } from "./vendor/ordersid/Order.jsx";
 
 import { AnalyticsPage } from "./vendor/Analytics/Analytics.jsx";
+import Wishlist from "./user/Pages/wishlist/Wishlist.jsx";
+import Profile from "./user/Pages/profile/Profile.jsx";
 function App() {
   return (
     <Routes>
@@ -39,8 +44,15 @@ function App() {
           <Route index element={<DashboardHome />} />
           <Route path="product-preview/:id" element={<ProductPage />} />
         </Route>
-        <Route path="/cart" element={<Cart /> } />
-        <Route path="/orders" element = {<Order /> } />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/orders" element={<Order />} />
+        <Route path="/wishlist" element={<Wishlist />}/>
+        <Route path="/profile" element={<Dashboard />}>
+          <Route index element={<Profile />} />
+        </Route>
+         <Route path="/settings" element={<Dashboard />}>
+          <Route index element={<Profile />} />
+        </Route>
       </Route>
 
       {/* vendor only */}
@@ -50,6 +62,9 @@ function App() {
         <Route path="/vendor/inventory" element={<Inventory />} />
         <Route path="/vendor/orders" element={<Ordervend />} />
         <Route path="/vendor/analytics" element={<AnalyticsPage />} />
+        <Route path="/vendor/Settings" element={<Dashboard />}>
+          <Route index element={<Profile />} />
+        </Route>
       </Route>
       {/* rider only */}
       <Route element={<RoleRoute allowedRoles={["rider"]} />}>
@@ -62,6 +77,10 @@ function App() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="vendors" element={<AdminVendors />} />
           <Route path="vendors/:vendorId" element={<AdminVendors />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="reports" element={<AdminReports />} />
+          <Route path="settings" element={<Profile />} />
         </Route>
       </Route>
       {/* 404 */}

@@ -109,7 +109,9 @@ export const Order = () => {
             )}
 
             {loading ? (
-              <ClassicLoader size={30} />
+              <div className="orders-loading-state" role="status" aria-label="Loading orders">
+                <ClassicLoader size={30} />
+              </div>
             ) : error ? (
               <p>Could not load orders: {error}</p>
             ) : orders.length === 0 ? (

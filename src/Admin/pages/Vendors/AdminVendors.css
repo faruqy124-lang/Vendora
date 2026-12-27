@@ -51,7 +51,7 @@
 
 .vendor-directory__search:focus-within {
   border-color: #6d78e8;
-  box-shadow: 0 0 0 3px rgb(94 108 220 / 10%);
+  /* box-shadow: 0 0 0 3px rgb(94 108 220 / 10%); */
 }
 
 .vendor-directory__search input {
@@ -145,6 +145,7 @@
 .vendor-directory__name {
   color: #252b34;
   font-weight: 600;
+  text-transform: capitalize;
 }
 
 .vendor-directory__secondary {
@@ -155,6 +156,7 @@
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-transform: capitalize;
 }
 
 .vendor-directory__view {

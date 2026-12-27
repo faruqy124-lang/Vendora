@@ -22,6 +22,14 @@
 .refund-pending, .refund-processing, .refund-needs-attention { color: #92400e; }
 
 /* Order Card */
+.orders-loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(100vh - 150px);
+}
+
 .order-card {
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;

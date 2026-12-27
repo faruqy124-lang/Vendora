@@ -7,13 +7,10 @@ import {
   Package,
   CreditCard,
   Store,
-  AlertTriangle,
-  Calendar,
-  Download,
-  ChevronDown,
 } from "lucide-react";
 import api from "../../services/Api";
 import { subscribeDataChanges } from "../../services/DataSync";
+import ProductEarnings from "../components/ProductEarnings";
 import { getAllOrders } from "../../Hooks/Order.hook";
 import { useEffect, useState, useMemo } from "react";
 
@@ -56,6 +53,16 @@ const timeAgo = (date) => {
   return `${days} day${days > 1 ? "s" : ""} ago`;
 };
 
+const syncTimeAgo = (timestamp, now) => {
+  const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+};
+
 const vendorName = (v) =>
   v?.businessName ||
   [v?.firstName, v?.lastName].filter(Boolean).join(" ") ||
@@ -81,16 +88,39 @@ const AdminDashboard = () => {
   const [totalProduct, settotalProduct] = useState(0);
   const [totals, setTotals] = useState({ users: 0, vendors: 0 });
   const [dataLoading, setDataLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [totalAmountProd, settotalAmountProd] = useState(0);
   const [totalOrders, setTotalOrders] = useState(null);
   const [totalRevenue, setTotalRevenue] = useState(null);
   const [stats, setStats] = useState(null);
+  const [revenue, setrevenue] = useState(0);
+  const [lastSuccessfulSync, setLastSuccessfulSync] = useState(null);
+  const [syncClock, setSyncClock] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setSyncClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (user?.role !== "admin") return; // don't call admin APIs for anyone else
 
     let active = true;
+
+    const adminRev = async () => {
+      try {
+        const res = await api.get("/revenue/summary");
+        if (!active) return;
+        console.log("Admin revenue summary:", res.data);
+        // const totals = res.data?.totals ?? {};
+        setrevenue(Number(res.data?.totals?.revenueNet ?? 0));
+        return true;
+      } catch (err) {
+        console.error(
+          "Admin revenue summary failed:",
+          err.response?.data?.message || err.message,
+        );
+        return false;
+      }
+    };
 
     const loadUsers = async () => {
       try {
@@ -105,8 +135,10 @@ const AdminDashboard = () => {
           users: usersRes.data.total,
           vendors: vendorsRes.data.total,
         });
+        return true;
       } catch (err) {
-        if (active) setError(err.response?.data?.message || err.message);
+        if (active) console.error("Admin users sync failed:", err.message);
+        return false;
       }
     };
 
@@ -115,19 +147,17 @@ const AdminDashboard = () => {
         const productStats = await api.get("/products/admin/stats");
         if (!active) return;
         settotalProduct(productStats.data.data.total);
-        settotalAmountProd(productStats.data.data.totalAmount);
+        return true;
       } catch (err) {
-        if (active) setError(err.response?.data?.message || err.message);
+        if (active) console.error("Admin product stats sync failed:", err.message);
+        return false;
       }
     };
 
     const loadOrders = async () => {
       try {
         const [allOrders, orderStats] = await Promise.all([
-          getAllOrders().catch((err) => {
-            console.error("Orders failed:", err.message);
-            return [];
-          }),
+          getAllOrders(),
           api.get("/orders/admin/stats").then((r) => r.data.data),
         ]);
         if (!active) return;
@@ -135,35 +165,56 @@ const AdminDashboard = () => {
         setStats(orderStats);
         setTotalOrders(orderStats?.paid ?? null);
         setTotalRevenue(orderStats?.revenue ?? null);
+        return true;
       } catch (err) {
         if (active) {
-          console.error("Order stats failed:", err.response?.status, err.response?.data || err.message);
-          setError(err.response?.data?.message || err.message);
+          console.error(
+            "Order stats failed:",
+            err.response?.status,
+            err.response?.data || err.message,
+          );
         }
+        return false;
       }
     };
 
-    const loadInitialData = async () => {
-      await Promise.all([loadUsers(), loadProductStats(), loadOrders()]);
-      if (active) setDataLoading(false);
+    const syncDashboard = async () => {
+      const outcomes = await Promise.all([
+        loadUsers(),
+        loadProductStats(),
+        loadOrders(),
+        adminRev(),
+      ]);
+      if (active) {
+        setDataLoading(false);
+        if (outcomes.every(Boolean)) setLastSuccessfulSync(Date.now());
+      }
     };
 
-    const unsubscribe = subscribeDataChanges(["users", "products", "orders"], ({ topics }) => {
-      if (topics.includes("users")) loadUsers();
-      if (topics.includes("products")) loadProductStats();
-      if (topics.includes("orders")) loadOrders();
-    });
+    const unsubscribe = subscribeDataChanges(
+      ["users", "products", "orders"],
+      () => syncDashboard(),
+    );
 
-    loadInitialData();
+    syncDashboard();
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") syncDashboard();
+    }, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncDashboard();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       unsubscribe();
+      window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [user]);
 
   // ---------- Everything below is computed from the real data ----------
   const analytics = useMemo(() => {
-    const now = Date.now();
+    const now = lastSuccessfulSync || 0;
     const d30 = now - 30 * DAY_MS;
     const d60 = now - 60 * DAY_MS;
     const inRange = (date, from, to) => {
@@ -375,7 +426,7 @@ const AdminDashboard = () => {
       sharePct: itemsTotal ? (top5Total / itemsTotal) * 100 : 0,
       activity: events.slice(0, 5),
     };
-  }, [orders, users, vendors, stats]);
+  }, [orders, users, vendors, stats, lastSuccessfulSync]);
 
   if (loading) return <div className="dashboard-loading">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -387,16 +438,16 @@ const AdminDashboard = () => {
     <>
       <title>Vendora - Dashboard</title>
       <div className="dashboard-content">
-              {/* Top Header Area */}
-              <div className="page-header">
-                <div className="header-left">
-                  <div className="telemetry-badge">
-                    <span className="dot"></span> LIVE TELEMETRY{" "}
-                    <span className="sync-text">• Sync: 4s ago</span>
-                  </div>
-                  <h1>Platform overview</h1>
-                </div>
-                <div className="header-right">
+        {/* Top Header Area */}
+        <div className="page-header">
+          <div className="header-left">
+            <div className="telemetry-badge">
+              <span className="dot"></span> LIVE TELEMETRY{" "}
+              <span className="sync-text">• Sync: {lastSuccessfulSync ? syncTimeAgo(lastSuccessfulSync, syncClock) : "—"}</span>
+            </div>
+            <h1>Platform overview</h1>
+          </div>
+          {/* <div className="header-right">
                   <button className="btn btn-outline">
                     <Calendar size={16} />
                     Last 30 days
@@ -406,273 +457,277 @@ const AdminDashboard = () => {
                     <Download size={16} />
                     Export KPI
                   </button>
-                </div>
+                </div> */}
+        </div>
+        {/* Stats Cards Row */}
+        <div className="stats-grid">
+          {/* Card 1 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Total users</span>{" "}
+              <span className="stat-icon stat-icon-users">
+                <User size={16} />
+              </span>
+            </div>
+            <div className="stat-value">{dataLoading ? "…" : totals.users}</div>
+            <div className="stat-trend">
+              <span className={analytics.usersTrend.cls}>
+                {analytics.usersTrend.text}
+              </span>{" "}
+              vs prev
+            </div>
+          </div>
+          {/* Card 2 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Total orders</span>{" "}
+              <span className="stat-icon stat-icon-orders">
+                <ShoppingCart size={16} />
+              </span>
+            </div>
+            <div className="stat-value">
+              {dataLoading
+                ? "…"
+                : (totalOrders ?? analytics.orderCount).toLocaleString()}
+            </div>
+            <div className="stat-trend">
+              <span className={analytics.ordersTrend.cls}>
+                {analytics.ordersTrend.text}
+              </span>{" "}
+              vs prev
+            </div>
+          </div>
+          {/* Card 3 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Total products</span>{" "}
+              <span className="stat-icon stat-icon-products">
+                <Package size={16} />
+              </span>
+            </div>
+            <div className="stat-value">
+              {dataLoading ? "..." : totalProduct}
+            </div>
+            <div className="stat-trend">
+              <span className="text-muted">in catalog</span>
+            </div>
+          </div>
+          {/* Card 4 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Platform revenue</span>{" "}
+              <span className="stat-icon stat-icon-revenue">
+                <CreditCard size={16} />
+              </span>
+            </div>
+            <div className="stat-value">
+              {dataLoading ? "…" : naira(totalRevenue ?? analytics.revenue)}
+            </div>
+            <div className="stat-trend">
+              <span className={analytics.revenueTrend.cls}>
+                {analytics.revenueTrend.text}
+              </span>{" "}
+              vs prev
+            </div>
+          </div>
+          {/* Card 5 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Total vendors</span>{" "}
+              <span className="stat-icon stat-icon-vendors">
+                <Store size={16} />
+              </span>
+            </div>
+            <div className="stat-value">
+              {dataLoading ? "…" : totals.vendors}
+            </div>
+            <div className="stat-trend">
+              <span className={analytics.vendorsTrend.cls}>
+                {analytics.vendorsTrend.text}
+              </span>{" "}
+              vs prev
+            </div>
+          </div>
+
+          {/* Card 6 */}
+          <div className="stat-card">
+            <div className="stat-header">
+              <span>Revenue</span>{" "}
+              <span className="stat-icon stat-icon-vendors">
+                <CreditCard size={16} />
+              </span>
+            </div>
+            <div className="stat-value">
+              {dataLoading ? "…" : naira(revenue)}
+            </div>
+            <div className="stat-trend">
+              <span className="text-muted">from revenue summary</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Middle Section (Chart & Top Vendors) */}
+        <div className="middle-grid">
+          {/* Chart Area */}
+          <div className="panel chart-panel">
+            <div className="panel-header">
+              <div>
+                <h2>Platform revenue, last 90 days</h2>
+                <p className="subtitle">
+                  Gross aggregate transactions & order velocity
+                </p>
               </div>
-              {/* Stats Cards Row */}
-              <div className="stats-grid">
-                {/* Card 1 */}
-                <div className="stat-card">
-                  <div className="stat-header">
-                    <span>Total users</span>{" "}
-                    <span className="stat-icon stat-icon-users">
-                      <User size={16} />
-                    </span>
-                  </div>
-                  <div className="stat-value">
-                    {dataLoading ? "…" : totals.users}
-                  </div>
-                  <div className="stat-trend">
-                    <span className={analytics.usersTrend.cls}>
-                      {analytics.usersTrend.text}
-                    </span>{" "}
-                    vs prev
-                  </div>
-                </div>
-                {/* Card 2 */}
-                <div className="stat-card">
-                  <div className="stat-header">
-                    <span>Total orders</span>{" "}
-                    <span className="stat-icon stat-icon-orders">
-                      <ShoppingCart size={16} />
-                    </span>
-                  </div>
-                  <div className="stat-value">
-                    {dataLoading
-                      ? "…"
-                      : (totalOrders ?? analytics.orderCount).toLocaleString()}
-                  </div>
-                  <div className="stat-trend">
-                    <span className={analytics.ordersTrend.cls}>
-                      {analytics.ordersTrend.text}
-                    </span>{" "}
-                    vs prev
-                  </div>
-                </div>
-                {/* Card 3 */}
-                <div className="stat-card">
-                  <div className="stat-header">
-                    <span>Total products</span>{" "}
-                    <span className="stat-icon stat-icon-products">
-                      <Package size={16} />
-                    </span>
-                  </div>
-                  <div className="stat-value">
-                    {dataLoading ? "..." : totalProduct}
-                  </div>
-                  <div className="stat-trend">
-                    <span className="text-muted">in catalog</span>
-                  </div>
-                </div>
-                {/* Card 4 */}
-                <div className="stat-card">
-                  <div className="stat-header">
-                    <span>Platform revenue</span>{" "}
-                    <span className="stat-icon stat-icon-revenue">
-                      <CreditCard size={16} />
-                    </span>
-                  </div>
-                  <div className="stat-value">
-                    {dataLoading
-                      ? "…"
-                      : naira(totalRevenue ?? analytics.revenue)}
-                  </div>
-                  <div className="stat-trend">
-                    <span className={analytics.revenueTrend.cls}>
-                      {analytics.revenueTrend.text}
-                    </span>{" "}
-                    vs prev
-                  </div>
-                </div>
-                {/* Card 5 */}
-                <div className="stat-card">
-                  <div className="stat-header">
-                    <span>Total vendors</span>{" "}
-                    <span className="stat-icon stat-icon-vendors">
-                      <Store size={16} />
-                    </span>
-                  </div>
-                  <div className="stat-value">
-                    {dataLoading ? "…" : totals.vendors}
-                  </div>
-                  <div className="stat-trend">
-                    <span className={analytics.vendorsTrend.cls}>
-                      {analytics.vendorsTrend.text}
-                    </span>{" "}
-                    vs prev
-                  </div>
-                </div>
+              <div className="legend">
+                <span className="legend-item">
+                  <span className="dot dot-purple"></span> Revenue (₦)
+                </span>
+                <span className="legend-item">
+                  <span className="dot dot-green"></span> Orders (Qty)
+                </span>
               </div>
+            </div>
 
-              {/* Middle Section (Chart & Top Vendors) */}
-              <div className="middle-grid">
-                {/* Chart Area */}
-                <div className="panel chart-panel">
-                  <div className="panel-header">
-                    <div>
-                      <h2>Platform revenue, last 90 days</h2>
-                      <p className="subtitle">
-                        Gross aggregate transactions & order velocity
-                      </p>
-                    </div>
-                    <div className="legend">
-                      <span className="legend-item">
-                        <span className="dot dot-purple"></span> Revenue (₦)
-                      </span>
-                      <span className="legend-item">
-                        <span className="dot dot-green"></span> Orders (Qty)
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Chart */}
-                  <div className="chart-mockup">
-                    <div className="y-axis">
-                      {chart.yLabels.map((l, i) => (
-                        <span key={i}>{l}</span>
-                      ))}
-                    </div>
-                    <div className="chart-area">
-                      <div className="grid-lines">
-                        <div className="line"></div>
-                        <div className="line"></div>
-                        <div className="line"></div>
-                        <div className="line"></div>
-                        <div className="line"></div>
-                      </div>
-                      <svg
-                        className="chart-svg"
-                        preserveAspectRatio="none"
-                        viewBox="0 0 1000 300"
-                      >
-                        <path d={chart.revArea} fill="rgba(99, 91, 255, 0.1)" />
-                        <path
-                          d={chart.revLine}
-                          fill="none"
-                          stroke="#635bff"
-                          strokeWidth="3"
-                        />
-                        <path
-                          d={chart.cntLine}
-                          fill="none"
-                          stroke="#00c48c"
-                          strokeWidth="2"
-                        />
-                        {chart.dots.map(([cx, cy], i) => (
-                          <circle
-                            key={i}
-                            cx={cx}
-                            cy={cy}
-                            r="4"
-                            fill="#635bff"
-                          />
-                        ))}
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="x-axis">
-                    {chart.xLabels.map((l, i) => (
-                      <span key={i}>{l}</span>
-                    ))}
-                  </div>
-
-                  <div className="chart-footer">
-                    <div className="footer-stat">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#635bff"
-                        strokeWidth="2"
-                      >
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                      </svg>
-                      {chart.peakValue > 0 ? (
-                        <>
-                          <strong>
-                            Peak velocity recorded on {chart.peakLabel}:
-                          </strong>{" "}
-                          {naira(chart.peakValue)} in one day.{" "}
-                          <span className="text-muted">
-                            {analytics.momPeak.text} vs previous 30 days
-                          </span>
-                        </>
-                      ) : (
-                        <strong>No sales recorded in this period yet.</strong>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Top Vendors Panel */}
-                <div className="panel vendors-panel">
-                  <div className="panel-header">
-                    <div>
-                      <h2>Top 5 vendors</h2>
-                      <p className="subtitle">Ranked by volume settlement</p>
-                    </div>
-                    <a href="#" className="link">
-                      Full roster
-                    </a>
-                  </div>
-
-                  <div className="vendor-list">
-                    {analytics.top5.length === 0 ? (
-                      <p className="subtitle">No vendors registered yet.</p>
-                    ) : (
-                      analytics.top5.map((v, i) => (
-                        <VendorItem
-                          key={v.name + i}
-                          rank={String(i + 1).padStart(2, "0")}
-                          name={v.name}
-                          amount={naira(v.amount)}
-                          width={`${Math.max(
-                            4,
-                            (v.amount / analytics.top5Max) * 100,
-                          )}%`}
-                        />
-                      ))
-                    )}
-                  </div>
-
-                  <div className="vendor-footer">
-                    <span>Top 5 vendor share</span>
-                    <strong>{analytics.sharePct.toFixed(1)}% GMV</strong>
-                  </div>
-                </div>
+            {/* Chart */}
+            <div className="chart-mockup">
+              <div className="y-axis">
+                {chart.yLabels.map((l, i) => (
+                  <span key={i}>{l}</span>
+                ))}
               </div>
-
-              {/* Bottom Section (Recent Activity) */}
-              <div className="panel activity-panel">
-                <div className="panel-header">
-                  <div>
-                    <h2>Recent activity</h2>
-                    <p className="subtitle">
-                      Operational transactions and automated dispatch triggers
-                    </p>
-                  </div>
-                  <a href="#" className="link">
-                    View all logs →
-                  </a>
+              <div className="chart-area">
+                <div className="grid-lines">
+                  <div className="line"></div>
+                  <div className="line"></div>
+                  <div className="line"></div>
+                  <div className="line"></div>
+                  <div className="line"></div>
                 </div>
-
-                <div className="activity-list">
-                  {analytics.activity.length === 0 ? (
-                    <p className="subtitle">No activity yet.</p>
-                  ) : (
-                    analytics.activity.map((e, i) => (
-                      <ActivityItem
-                        key={i}
-                        icon={ICONS[e.kind]}
-                        statusClass={e.dot}
-                        title={e.title}
-                        desc={e.desc}
-                        time={timeAgo(e.at)}
-                      />
-                    ))
-                  )}
-                </div>
+                <svg
+                  className="chart-svg"
+                  preserveAspectRatio="none"
+                  viewBox="0 0 1000 300"
+                >
+                  <path d={chart.revArea} fill="rgba(99, 91, 255, 0.1)" />
+                  <path
+                    d={chart.revLine}
+                    fill="none"
+                    stroke="#635bff"
+                    strokeWidth="3"
+                  />
+                  <path
+                    d={chart.cntLine}
+                    fill="none"
+                    stroke="#00c48c"
+                    strokeWidth="2"
+                  />
+                  {chart.dots.map(([cx, cy], i) => (
+                    <circle key={i} cx={cx} cy={cy} r="4" fill="#635bff" />
+                  ))}
+                </svg>
               </div>
+            </div>
+            <div className="x-axis">
+              {chart.xLabels.map((l, i) => (
+                <span key={i}>{l}</span>
+              ))}
+            </div>
+
+            <div className="chart-footer">
+              <div className="footer-stat">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#635bff"
+                  strokeWidth="2"
+                >
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                {chart.peakValue > 0 ? (
+                  <>
+                    <strong>
+                      Peak velocity recorded on {chart.peakLabel}:
+                    </strong>{" "}
+                    {naira(chart.peakValue)} in one day.{" "}
+                    <span className="text-muted">
+                      {analytics.momPeak.text} vs previous 30 days
+                    </span>
+                  </>
+                ) : (
+                  <strong>No sales recorded in this period yet.</strong>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Top Vendors Panel */}
+          <div className="panel vendors-panel">
+            <div className="panel-header">
+              <div>
+                <h2>Top 5 vendors</h2>
+                <p className="subtitle">Ranked by volume settlement</p>
+              </div>
+              <a href="#" className="link">
+                Full roster
+              </a>
+            </div>
+
+            <div className="vendor-list">
+              {analytics.top5.length === 0 ? (
+                <p className="subtitle">No vendors registered yet.</p>
+              ) : (
+                analytics.top5.map((v, i) => (
+                  <VendorItem
+                    key={v.name + i}
+                    rank={String(i + 1).padStart(2, "0")}
+                    name={v.name}
+                    amount={naira(v.amount)}
+                  />
+                ))
+              )}
+            </div>
+
+            <div className="vendor-footer">
+              <span>Top 5 vendor share</span>
+              <strong>{analytics.sharePct.toFixed(1)}% GMV</strong>
+            </div>
+          </div>
+        </div>
+
+        <ProductEarnings />
+
+        {/* Bottom Section (Recent Activity) */}
+        <div className="panel activity-panel">
+          <div className="panel-header">
+            <div>
+              <h2>Recent activity</h2>
+              <p className="subtitle">
+                Operational transactions and automated dispatch triggers
+              </p>
+            </div>
+            <a href="#" className="link">
+              View all logs →
+            </a>
+          </div>
+
+          <div className="activity-list">
+            {analytics.activity.length === 0 ? (
+              <p className="subtitle">No activity yet.</p>
+            ) : (
+              analytics.activity.map((e, i) => (
+                <ActivityItem
+                  key={i}
+                  icon={ICONS[e.kind]}
+                  statusClass={e.dot}
+                  title={e.title}
+                  desc={e.desc}
+                  time={timeAgo(e.at)}
+                />
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </>
   );
@@ -680,7 +735,7 @@ const AdminDashboard = () => {
 
 // --- Helper Components ---
 
-const VendorItem = ({ rank, name, amount, width }) => (
+const VendorItem = ({ rank, name, amount }) => (
   <div className="vendor-item">
     <div className="vendor-info">
       <span className="vendor-rank">{rank}</span>
