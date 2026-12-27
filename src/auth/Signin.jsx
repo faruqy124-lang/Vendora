@@ -253,13 +253,13 @@ const Signin = () => {
                 >
                   Vendor
                 </button>
-                <button
+                {/* <button
                   type="button"
                   className={`pill-btn ${role === "rider" ? "active" : ""}`}
                   onClick={() => setRole("rider")}
                 >
                   Rider
-                </button>
+                </button> */}
               </div>
               {/* <!-- LoginForm --> */}
               <form id="loginForm" onSubmit={handelSubmit}>

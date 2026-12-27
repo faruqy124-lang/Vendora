@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../../services/Api";
 import { CalendarDays, LogOut, Mail, Phone, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "../../../content/Auth.content";
 import useLogout from "../../../Hooks/useLogout";
@@ -29,9 +31,11 @@ const formatCreatedAt = (value) => {
 };
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
   const showToast = useToast();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { isLoading: isLoggingOut, handleLogout } = useLogout();
   const fullName = fullNameFor(user);
   const status = user?.status
@@ -40,12 +44,28 @@ const Profile = () => {
         .replace(/^\w/, (letter) => letter.toUpperCase())
     : "Not provided";
 
-  const confirmDeletePreview = () => {
-    setShowDeleteConfirmation(false);
-    showToast(
-      "Account deletion is a UI preview. No account data was deleted.",
-      "info",
-    );
+  const confirmDelete = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await api.delete("/deleteAccount");
+      setShowDeleteConfirmation(false);
+      setUser(null);
+      try {
+        window.localStorage.removeItem("user");
+      } catch {
+        // The account and session were deleted even if browser storage is unavailable.
+      }
+      showToast("Your account was deleted successfully.", "success");
+      navigate("/login", { replace: true });
+    } catch (error) {
+      showToast(
+        error.response?.data?.message || "Could not delete your account. Please try again.",
+        "error",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -157,7 +177,7 @@ const Profile = () => {
       {showDeleteConfirmation && (
         <div
           className="profile-modal-backdrop"
-          onMouseDown={() => setShowDeleteConfirmation(false)}
+          onMouseDown={() => !isDeleting && setShowDeleteConfirmation(false)}
         >
           <section
             className="profile-modal"
@@ -170,7 +190,8 @@ const Profile = () => {
               type="button"
               className="profile-modal__close"
               aria-label="Close dialog"
-              onClick={() => setShowDeleteConfirmation(false)}
+              onClick={() => !isDeleting && setShowDeleteConfirmation(false)}
+              disabled={isDeleting}
             >
               <X size={18} />
             </button>
@@ -187,15 +208,17 @@ const Profile = () => {
                 type="button"
                 className="profile-modal__cancel"
                 onClick={() => setShowDeleteConfirmation(false)}
+                disabled={isDeleting}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 className="profile-modal__confirm"
-                onClick={confirmDeletePreview}
+                onClick={confirmDelete}
+                disabled={isDeleting}
               >
-                Delete Account
+                {isDeleting ? "Deleting…" : "Delete Account"}
               </button>
             </div>
           </section>
