@@ -77,3 +77,10 @@ img {
   margin: 0 auto;
   padding: 0 24px;
 }
+
+.route-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}

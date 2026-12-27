@@ -1,4 +1,4 @@
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo-optimized.png'
 import './Footer.css'
 
 
@@ -11,7 +11,7 @@ export const Footer = () => {
             <div className="footer-brand">
                <div className="brand-logo">
                          <div className="logo-container">
-                           <img src={logo} alt="Vendora Logo" className="logo" />
+                           <img src={logo} alt="Vendora Logo" className="logo" loading="lazy" decoding="async" />
                          </div>
              
                          <div className="brand-text" style={{color:'white'}}>

@@ -817,17 +817,41 @@
 }
 
 @media (max-width: 480px) {
-  /* Keep the landing header controls inside phone-width containers. */
+  /* Keep only the brand and account actions on one phone-width row. */
   .landing-page > .header .nav-container {
-    height: auto;
+    height: 80px;
     min-height: 80px;
-    row-gap: 8px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .landing-page > .header .logo-container {
+    width: 42px;
+    height: 42px;
+  }
+
+  .landing-page > .header .brand-logo {
+    gap: 6px;
+    min-width: 0;
+    font-size: clamp(1rem, 4.5vw, 1.25rem);
   }
 
   .landing-page > .header .nav-actions {
     margin-left: auto;
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .landing-page > .header .menu-toggle,
+  .landing-page > .header .cart-btn {
+    display: none;
+  }
+
+  .landing-page > .header .nav-actions .btn-sm {
+    min-height: 42px;
+    padding: 8px clamp(8px, 2.5vw, 12px);
+    font-size: clamp(0.75rem, 3.3vw, 0.85rem);
   }
 
   .hero {

@@ -82,7 +82,12 @@ export const BodyContent = () => {
             <div className="hero-visual">
               <div className="hero-card-stack">
                 <div className="main-hero-card">
-                  <img src={photo} alt="VENDORA Shopping Experience" />
+                  <img
+                    src={photo}
+                    alt="VENDORA Shopping Experience"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
                 </div>
 
                 <div className="floating-card floating-card-1">
@@ -251,6 +256,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=200&q=80"
                     alt="Electronics"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Electronics</h4>
@@ -262,6 +269,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=200&q=80"
                     alt="Fashion"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Fashion</h4>
@@ -273,6 +282,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=200&q=80"
                     alt="Shoes"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Shoes</h4>
@@ -284,6 +295,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&q=80"
                     alt="Home & Living"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Home & Living</h4>
@@ -295,6 +308,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=200&q=80"
                     alt="Beauty"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Beauty</h4>
@@ -306,6 +321,8 @@ export const BodyContent = () => {
                   <img
                     src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80"
                     alt="Accessories"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <h4>Accessories</h4>

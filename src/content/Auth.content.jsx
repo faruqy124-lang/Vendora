@@ -1,6 +1,6 @@
 // Auth.context.jsx
-import { createContext, useContext, useEffect, useState } from "react";
-import api from "../services/Api";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 const AuthContext = createContext(null);
 
@@ -11,11 +11,16 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
+  const { pathname } = useLocation();
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const sessionRequestStarted = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
+    // The public landing page does not need account data. Defer session lookup
+    // until a route that uses authentication is opened.
+    if (pathname === "/" || sessionRequestStarted.current) return;
+    sessionRequestStarted.current = true;
 
     // Authentication is carried by the backend's HTTP-only cookie. Remove the
     // legacy localStorage copy (which may contain an old JWT) without using it
@@ -26,13 +31,19 @@ export const AuthProvider = ({ children }) => {
       // Storage can be unavailable in restricted browser contexts.
     }
 
-    api.get("/me")
-      .then((res) => { if (!cancelled) setUser(res.data.data ?? null); })
-      .catch(() => { if (!cancelled) setUser(null); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+    import("../services/Api")
+      .then(({ default: api }) => api.get("/me"))
+      .then((res) => {
+        setUser(res.data.data ?? null);
+        setSessionChecked(true);
+      })
+      .catch(() => {
+        setUser(null);
+        setSessionChecked(true);
+      });
+  }, [pathname]);
 
-    return () => { cancelled = true; };  // stop setState on unmounted
-  }, []);
+  const isLoading = pathname !== "/" && !sessionChecked;
 
   
 
@@ -43,7 +54,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, logout }}>
+      <AuthContext.Provider value={{ user, setUser, loading: isLoading, logout }}>
       {children}
     </AuthContext.Provider>
   );

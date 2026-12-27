@@ -1,34 +1,40 @@
 import "./App.css";
 import "./user/dashboard/dashboard.css";
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router";
 import LandingHTML from "./body/LandingHTML.jsx";
-import Login from "./auth/Login.jsx";
-import Signin from "./auth/Signin.jsx";
 import NotFound from "./pages/NotFound.jsx";
-import Dashboard, { DashboardHome } from "./user/Pages/Dashboard/Dashboard.jsx";
-import VendoraDashboard from "./vendor/Pages/venDashboard/VendoraDashboard.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
 import PublicOnlyRoute from "./components/PublicOnlyRoute.jsx";
-import { DashboardRider } from "./Riders/pages/DashboardRider.jsx";
-import AdminDashboard from "./Admin/pages/AdminDashboard.jsx";
-import AdminLayout from "./Admin/layout/AdminLayout.jsx";
-import AdminVendors from "./Admin/pages/Vendors/AdminVendors.jsx";
-import AdminOrders from "./Admin/pages/Orders/AdminOrders.jsx";
-import AdminProducts from "./Admin/pages/Products/AdminProducts.jsx";
-import AdminReports from "./Admin/pages/AdminReports.jsx";
-import UploadProduct from "./vendor/Pages/venProduct/Product.jsx";
-import Inventory from "./vendor/Pages/Inventory/Inventory.jsx";
-import ProductPage from "./user/Components/Preview/ProductPage.jsx";
-import { Order } from "./user/Pages/orders/Order.jsx";
-import { Cart } from "./user/Pages/cart/Cart.jsx";
-import { Ordervend } from "./vendor/ordersid/Order.jsx";
 
-import { AnalyticsPage } from "./vendor/Analytics/Analytics.jsx";
-import Wishlist from "./user/Pages/wishlist/Wishlist.jsx";
-import Profile from "./user/Pages/profile/Profile.jsx";
+const Login = lazy(() => import("./auth/Login.jsx"));
+const Signin = lazy(() => import("./auth/Signin.jsx"));
+const Dashboard = lazy(() => import("./user/Pages/Dashboard/Dashboard.jsx"));
+const DashboardHome = lazy(() =>
+  import("./user/Pages/Dashboard/Dashboard.jsx").then((module) => ({ default: module.DashboardHome })),
+);
+const ProductPage = lazy(() => import("./user/Components/Preview/ProductPage.jsx"));
+const Cart = lazy(() => import("./user/Pages/cart/Cart.jsx").then((module) => ({ default: module.Cart })));
+const Order = lazy(() => import("./user/Pages/orders/Order.jsx").then((module) => ({ default: module.Order })));
+const Wishlist = lazy(() => import("./user/Pages/wishlist/Wishlist.jsx"));
+const Profile = lazy(() => import("./user/Pages/profile/Profile.jsx"));
+const VendoraDashboard = lazy(() => import("./vendor/Pages/venDashboard/VendoraDashboard.jsx"));
+const UploadProduct = lazy(() => import("./vendor/Pages/venProduct/Product.jsx"));
+const Inventory = lazy(() => import("./vendor/Pages/Inventory/Inventory.jsx"));
+const Ordervend = lazy(() => import("./vendor/ordersid/Order.jsx").then((module) => ({ default: module.Ordervend })));
+const AnalyticsPage = lazy(() => import("./vendor/Analytics/Analytics.jsx").then((module) => ({ default: module.AnalyticsPage })));
+const DashboardRider = lazy(() => import("./Riders/pages/DashboardRider.jsx").then((module) => ({ default: module.DashboardRider })));
+const AdminDashboard = lazy(() => import("./Admin/pages/AdminDashboard.jsx"));
+const AdminLayout = lazy(() => import("./Admin/layout/AdminLayout.jsx"));
+const AdminVendors = lazy(() => import("./Admin/pages/Vendors/AdminVendors.jsx"));
+const AdminOrders = lazy(() => import("./Admin/pages/Orders/AdminOrders.jsx"));
+const AdminProducts = lazy(() => import("./Admin/pages/Products/AdminProducts.jsx"));
+const AdminReports = lazy(() => import("./Admin/pages/AdminReports.jsx"));
+
 function App() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="route-loading" role="status">Loading page...</div>}>
+      <Routes>
       {/* public */}
       <Route index element={<LandingHTML />} />
 
@@ -85,7 +91,8 @@ function App() {
       </Route>
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 
