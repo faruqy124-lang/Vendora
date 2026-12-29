@@ -676,6 +676,10 @@
   .pp-reviews__header {
     grid-template-columns: 1fr;
   }
+    .vs-product__desc{
+    display: none;
+  }
+
 }
 .pp-reviews__score h2 {
   font-size: 3rem;

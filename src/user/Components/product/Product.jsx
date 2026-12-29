@@ -7,9 +7,19 @@ import ClassicLoader from "../../../components/Animation";
 import { FaHeart, FaSearch } from "react-icons/fa";
 import { Heart, Search, Verified } from "lucide-react";
 import { useCart } from "../../../Hooks/Cart.setting";
-import { publishDataChange, subscribeDataChanges } from "../../../services/DataSync";
-import { addToWishlist, getWishlist, removeFromWishlist } from "../../../Hooks/Wishlist.hook";
-import { getApiErrorMessage, useToast } from "../../../components/ToastNotifications";
+import {
+  publishDataChange,
+  subscribeDataChanges,
+} from "../../../services/DataSync";
+import {
+  addToWishlist,
+  getWishlist,
+  removeFromWishlist,
+} from "../../../Hooks/Wishlist.hook";
+import {
+  getApiErrorMessage,
+  useToast,
+} from "../../../components/ToastNotifications";
 
 export const Product = () => {
   const [loading, setLoading] = useState(true);
@@ -20,6 +30,7 @@ export const Product = () => {
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
   const [wishlistPendingIds, setWishlistPendingIds] = useState(() => new Set());
   const showToast = useToast();
+  const [search, setsearch] = useState("");
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -41,12 +52,19 @@ export const Product = () => {
   const fetchWishlist = useCallback(async () => {
     try {
       const wishlist = await getWishlist();
-      setWishlistIds(new Set(wishlist
-        .map((entry) => entry.product?._id || entry.product)
-        .filter(Boolean)
-        .map(String)));
+      setWishlistIds(
+        new Set(
+          wishlist
+            .map((entry) => entry.product?._id || entry.product)
+            .filter(Boolean)
+            .map(String),
+        ),
+      );
     } catch (error) {
-      console.error("Wishlist fetch failed:", error.response?.data || error.message);
+      console.error(
+        "Wishlist fetch failed:",
+        error.response?.data || error.message,
+      );
     }
   }, []);
 
@@ -104,6 +122,19 @@ export const Product = () => {
     setAddedIds((prev) => [...prev, productId]);
   };
 
+  const filteredProducts = products.filter((product) => {
+    const searchValue = search.trim().toLowerCase();
+
+    if (!searchValue) return true;
+
+    return (
+      product.name?.toLowerCase().includes(searchValue) ||
+      product.description?.toLowerCase().includes(searchValue) ||
+      product.sku?.toLowerCase().includes(searchValue)
+    );
+  });
+  console.log(filteredProducts);
+
   return (
     <>
       <div className="vs-page">
@@ -125,6 +156,8 @@ export const Product = () => {
                 <input
                   className="vs-search__input"
                   placeholder="Search products in TechNova Store..."
+                  value={search}
+                  onChange={(e) => setsearch(e.target.value)}
                 />
               </div>
 
@@ -151,8 +184,9 @@ export const Product = () => {
               </div>
             ) : products.length === 0 ? (
               <p className="No-product">No products yet</p>
-            ) : (
-              products.map((product) => {
+            ) : filteredProducts.length === 0 ? (
+             <p className="vendor-directory__state">No product match your search.</p>) : (
+             filteredProducts.map((product) => {
                 const isAdded = addedIds.includes(product._id);
                 const stock = Number(product.stock ?? 0);
                 return (
@@ -162,7 +196,9 @@ export const Product = () => {
                         className="vs-product__image"
                         src={product.images?.[0]?.url}
                         alt={product.name}
-                        onClick={() => navigate(`/dashboard/product-preview/${product._id}`)}
+                        onClick={() =>
+                          navigate(`/dashboard/product-preview/${product._id}`)
+                        }
                       />
                       <button
                         type="button"
@@ -177,7 +213,11 @@ export const Product = () => {
                       >
                         <Heart
                           size={18}
-                          fill={wishlistIds.has(String(product._id)) ? "currentColor" : "none"}
+                          fill={
+                            wishlistIds.has(String(product._id))
+                              ? "currentColor"
+                              : "none"
+                          }
                         />
                       </button>
                     </div>

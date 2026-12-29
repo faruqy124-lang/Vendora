@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Heart, ShoppingBag, ShoppingCart } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { publishDataChange, subscribeDataChanges } from "../../../services/DataSync";
 import { getWishlist, removeFromWishlist } from "../../../Hooks/Wishlist.hook";
 import { useCart } from "../../../Hooks/Cart.setting";
@@ -28,7 +28,10 @@ const Wishlist = () => {
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("recent");
   const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [addingIds, setAddingIds] = useState(() => new Set());
+  const [addedIds, setAddedIds] = useState(() => new Set());
   const { addToCart } = useCart();
+  const navigate = useNavigate();
   const showToast = useToast();
   const { user } = useAuth();
 
@@ -96,12 +99,30 @@ const Wishlist = () => {
   };
 
   const moveToCart = async (product) => {
+    const id = String(product._id);
+    if (addedIds.has(id)) {
+      navigate("/cart");
+      return;
+    }
+    if (addingIds.has(id)) return;
+
+    setAddingIds((current) => new Set(current).add(id));
     const result = await addToCart(product._id, 1);
     if (!result?.ok) {
       showToast(result?.message || "Unable to add this product to your cart.", "error");
+      setAddingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
       return;
     }
-    showToast("Added to your cart", "success");
+    setAddingIds((current) => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+    setAddedIds((current) => new Set(current).add(id));
   };
 
   const retryLoad = () => {
@@ -229,10 +250,16 @@ const Wishlist = () => {
                             type="button"
                             className="wishlist-product__cart"
                             onClick={() => moveToCart(product)}
-                            disabled={!inStock}
+                            disabled={!inStock || addingIds.has(String(product._id))}
                           >
                             <ShoppingCart size={16} />
-                            {inStock ? "Add to Cart" : "Unavailable"}
+                            {!inStock
+                              ? "Unavailable"
+                              : addingIds.has(String(product._id))
+                                ? "Adding..."
+                                : addedIds.has(String(product._id))
+                                  ? "Added to Cart"
+                                  : "Add to Cart"}
                           </button>
                         </div>
                       </article>
