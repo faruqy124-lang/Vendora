@@ -331,7 +331,7 @@ export const BodyContent = () => {
             </div>
           </div>
         </section>
-
+ {/*
         <section className="products" id="shop">
           <div className="container">
             <div className="text-center">
@@ -343,7 +343,6 @@ export const BodyContent = () => {
               </p>
             </div>
 
-            {/* <!-- Category Filter Tabs --> */}
             <div className="filter-tabs">
               <button className="tab-btn active">All Products</button>
               <button className="tab-btn">Electronics</button>
@@ -352,10 +351,9 @@ export const BodyContent = () => {
               <button className="tab-btn">Home & Living</button>
             </div>
 
-            {/* <!-- Rendered JS Grid --> */}
-            {/* <div className="product-grid" id="productGrid"></div> */}
-          </div>
-        </section>
+            <div className="product-grid" id="productGrid"></div>
+          </div> 
+        </section>*/}
 
         {/* <!-- ==========================================
          HOW VENDORA WORKS

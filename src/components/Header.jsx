@@ -39,11 +39,11 @@ export const Header = () => {
                   Home
                 </a>
               </li>
-              <li>
+              {/* <li>
                 <a href="#shop" className="nav-link" onClick={closeMenu}>
                   Shop
                 </a>
-              </li>
+              </li> */}
               <li>
                 <a href="#categories" className="nav-link" onClick={closeMenu}>
                   Categories
