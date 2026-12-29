@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Heart, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { publishDataChange, subscribeDataChanges } from "../../../services/DataSync";
+import {
+  publishDataChange,
+  subscribeDataChanges,
+} from "../../../services/DataSync";
 import { getWishlist, removeFromWishlist } from "../../../Hooks/Wishlist.hook";
 import { useCart } from "../../../Hooks/Cart.setting";
-import { getApiErrorMessage, useToast } from "../../../components/ToastNotifications";
+import {
+  getApiErrorMessage,
+  useToast,
+} from "../../../components/ToastNotifications";
 import { useAuth } from "../../../content/Auth.content";
 import Sidebar from "../../Components/SideBar/Sidebar ";
 import Header from "../../Components/Header/Header";
@@ -52,22 +58,30 @@ const Wishlist = () => {
   }, [loadWishlist]);
 
   const savedProducts = useMemo(
-    () => entries
-      .filter((entry) => entry.product)
-      .map((entry) => ({ ...entry.product, savedAt: entry.addedAt })),
+    () =>
+      entries
+        .filter((entry) => entry.product)
+        .map((entry) => ({ ...entry.product, savedAt: entry.addedAt })),
     [entries],
   );
 
-  const inStockCount = savedProducts.filter((product) =>
-    product.status === "published" && Number(product.stock) > 0 && !product.deletedAt,
+  const inStockCount = savedProducts.filter(
+    (product) =>
+      product.status === "published" &&
+      Number(product.stock) > 0 &&
+      !product.deletedAt,
   ).length;
 
   const visibleProducts = useMemo(() => {
-    const result = filter === "in-stock"
-      ? savedProducts.filter((product) =>
-          product.status === "published" && Number(product.stock) > 0 && !product.deletedAt,
-        )
-      : [...savedProducts];
+    const result =
+      filter === "in-stock"
+        ? savedProducts.filter(
+            (product) =>
+              product.status === "published" &&
+              Number(product.stock) > 0 &&
+              !product.deletedAt,
+          )
+        : [...savedProducts];
 
     return result.sort((a, b) => {
       if (sort === "price-low") return Number(a.price) - Number(b.price);
@@ -82,7 +96,9 @@ const Wishlist = () => {
     setPendingIds((current) => new Set(current).add(id));
     try {
       await removeFromWishlist(id);
-      setEntries((current) => current.filter((entry) => String(entry.product?._id) !== id));
+      setEntries((current) =>
+        current.filter((entry) => String(entry.product?._id) !== id),
+      );
       publishDataChange("wishlist");
       showToast("Removed from your wishlist", "info", {
         product: { name: product.name, image: product.images?.[0]?.url },
@@ -109,7 +125,10 @@ const Wishlist = () => {
     setAddingIds((current) => new Set(current).add(id));
     const result = await addToCart(product._id, 1);
     if (!result?.ok) {
-      showToast(result?.message || "Unable to add this product to your cart.", "error");
+      showToast(
+        result?.message || "Unable to add this product to your cart.",
+        "error",
+      );
       setAddingIds((current) => {
         const next = new Set(current);
         next.delete(id);
@@ -140,19 +159,27 @@ const Wishlist = () => {
             <section className="wishlist-page__content">
               <header className="wishlist-page__header">
                 <div className="wishlist-page__heading-copy">
-                  <span className="wishlist-page__eyebrow">YOUR COLLECTION</span>
+                  <span className="wishlist-page__eyebrow">
+                    YOUR COLLECTION
+                  </span>
                   <h1>My Wishlist</h1>
                   <p>Your saved products, all in one place.</p>
                 </div>
                 <div className="wishlist-page__saved-count" aria-live="polite">
                   <Heart size={17} aria-hidden="true" />
-                  <span><strong>{savedProducts.length}</strong> saved {savedProducts.length === 1 ? "item" : "items"}</span>
+                  <span>
+                    <strong>{savedProducts.length}</strong> saved{" "}
+                    {savedProducts.length === 1 ? "item" : "items"}
+                  </span>
                 </div>
               </header>
 
               {!loading && !error && savedProducts.length > 0 && (
                 <div className="wishlist-page__toolbar">
-                  <div className="wishlist-page__filters" aria-label="Filter wishlist products">
+                  <div
+                    className="wishlist-page__filters"
+                    aria-label="Filter wishlist products"
+                  >
                     <button
                       type="button"
                       className={`wishlist-page__filter${filter === "all" ? " is-active" : ""}`}
@@ -171,7 +198,10 @@ const Wishlist = () => {
                   <div className="wishlist-page__tools">
                     <label className="wishlist-page__sort">
                       <span>Sort</span>
-                      <select value={sort} onChange={(event) => setSort(event.target.value)}>
+                      <select
+                        value={sort}
+                        onChange={(event) => setSort(event.target.value)}
+                      >
                         <option value="recent">Recently added</option>
                         <option value="price-low">Price: low to high</option>
                         <option value="price-high">Price: high to low</option>
@@ -188,20 +218,30 @@ const Wishlist = () => {
                   <span>Your saved products will be here in a moment.</span>
                 </div>
               ) : error ? (
-                <div className="wishlist-page__state wishlist-page__state--error" role="alert">
+                <div
+                  className="wishlist-page__state wishlist-page__state--error"
+                  role="alert"
+                >
                   <strong>We couldn’t load your wishlist</strong>
                   <span>{error}</span>
-                  <button type="button" onClick={retryLoad}>Try again</button>
+                  <button type="button" onClick={retryLoad}>
+                    Try again
+                  </button>
                 </div>
               ) : savedProducts.length === 0 ? (
                 <div className="wishlist-page__empty">
                   <div className="wishlist-page__empty-art" aria-hidden="true">
                     <span className="wishlist-page__empty-orbit wishlist-page__empty-orbit--one" />
                     <span className="wishlist-page__empty-orbit wishlist-page__empty-orbit--two" />
-                    <span className="wishlist-page__empty-heart"><Heart size={42} strokeWidth={1.7} /></span>
+                    <span className="wishlist-page__empty-heart">
+                      <Heart size={42} strokeWidth={1.7} />
+                    </span>
                   </div>
                   <h2>Your wishlist is empty</h2>
-                  <p>Save products you love and find them here whenever you’re ready.</p>
+                  <p>
+                    Save products you love and find them here whenever you’re
+                    ready.
+                  </p>
                   <Link className="wishlist-page__browse" to="/dashboard">
                     <ShoppingBag size={17} /> Browse Products
                   </Link>
@@ -210,19 +250,30 @@ const Wishlist = () => {
                 <div className="wishlist-page__no-results">
                   <Heart size={22} aria-hidden="true" />
                   <p>No saved products are currently in stock.</p>
-                  <button type="button" onClick={() => setFilter("all")}>View all saved products</button>
+                  <button type="button" onClick={() => setFilter("all")}>
+                    View all saved products
+                  </button>
                 </div>
               ) : (
                 <div className="wishlist-page__grid">
                   {visibleProducts.map((product) => {
-                    const inStock = product.status === "published" && Number(product.stock) > 0 && !product.deletedAt;
+                    const inStock =
+                      product.status === "published" &&
+                      Number(product.stock) > 0 &&
+                      !product.deletedAt;
                     return (
                       <article className="wishlist-product" key={product._id}>
                         <div className="wishlist-product__image-wrap">
                           {product.images?.[0]?.url ? (
-                            <img src={product.images[0].url} alt={product.name || "Saved product"} />
+                            <img
+                              src={product.images[0].url}
+                              alt={product.name || "Saved product"}
+                            />
                           ) : (
-                            <div className="wishlist-product__image-fallback" aria-hidden="true">
+                            <div
+                              className="wishlist-product__image-fallback"
+                              aria-hidden="true"
+                            >
                               <ShoppingBag size={28} />
                             </div>
                           )}
@@ -238,19 +289,28 @@ const Wishlist = () => {
                           </button>
                         </div>
                         <div className="wishlist-product__body">
-                          <span className="wishlist-product__vendor">{vendorName(product.vendor)}</span>
-                          <h2 title={product.name}>{product.name || "Product unavailable"}</h2>
+                          <span className="wishlist-product__vendor">
+                            {vendorName(product.vendor)}
+                          </span>
+                          <h2 title={product.name}>
+                            {product.name || "Product unavailable"}
+                          </h2>
                           <div className="wishlist-product__price-row">
                             <strong>{formatPrice(product.price)}</strong>
-                            <span className={`wishlist-product__stock${inStock ? " is-available" : " is-unavailable"}`}>
-                              <i aria-hidden="true" /> {inStock ? "In stock" : "Out of stock"}
+                            <span
+                              className={`wishlist-product__stock${inStock ? " is-available" : " is-unavailable"}`}
+                            >
+                              <i aria-hidden="true" />{" "}
+                              {inStock ? "In stock" : "Out of stock"}
                             </span>
                           </div>
                           <button
                             type="button"
                             className="wishlist-product__cart"
                             onClick={() => moveToCart(product)}
-                            disabled={!inStock || addingIds.has(String(product._id))}
+                            disabled={
+                              !inStock || addingIds.has(String(product._id))
+                            }
                           >
                             <ShoppingCart size={16} />
                             {!inStock
