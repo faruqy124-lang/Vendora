@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Compass, Home, Search } from "lucide-react";
 import { useAuth } from "../content/Auth.content";
 import "./NotFound.css";
+import logo from "../assets/logo2.png";
 
 const dashboardForRole = {
   user: "/dashboard",
@@ -28,7 +29,9 @@ const NotFound = () => {
 
       <header className="not-found-page__topbar">
         <Link className="not-found-page__brand" to="/" aria-label="Vendora home">
-          <span className="not-found-page__brand-mark"><Compass size={19} strokeWidth={2.2} /></span>
+          <span className="not-found-page__brand-mark">
+            <img src={logo} alt="" />
+          </span>
           <span>VEND<span>ORA</span></span>
         </Link>
         <span className="not-found-page__top-note">A marketplace for good finds</span>
