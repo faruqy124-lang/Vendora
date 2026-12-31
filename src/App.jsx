@@ -33,7 +33,7 @@ const AdminReports = lazy(() => import("./Admin/pages/AdminReports.jsx"));
 
 function App() {
   return (
-    <Suspense fallback={<div className="route-loading" role="status">Loading page...</div>}>
+    <>
       <Routes>
       {/* public */}
       <Route index element={<LandingHTML />} />
@@ -92,7 +92,7 @@ function App() {
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
       </Routes>
-    </Suspense>
+    </>
   );
 }
 

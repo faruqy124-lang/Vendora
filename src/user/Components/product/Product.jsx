@@ -185,8 +185,11 @@ export const Product = () => {
             ) : products.length === 0 ? (
               <p className="No-product">No products yet</p>
             ) : filteredProducts.length === 0 ? (
-             <p className="vendor-directory__state">No product match your search.</p>) : (
-             filteredProducts.map((product) => {
+              <p className="vendor-directory__state">
+                No product match your search.
+              </p>
+            ) : (
+              filteredProducts.map((product) => {
                 const isAdded = addedIds.includes(product._id);
                 const stock = Number(product.stock ?? 0);
                 return (
@@ -248,8 +251,7 @@ export const Product = () => {
                     <div className="vs-product__footer">
                       <div className="vs-product__price-row">
                         <div className="vs-product__price">
-                          {/* 6. Replace hardcoded price */}
-                          <strong>₦{product.price}</strong>
+                          ₦{product.price}
                         </div>
                       </div>
                       <button

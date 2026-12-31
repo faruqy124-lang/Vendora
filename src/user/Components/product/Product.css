@@ -21,7 +21,7 @@
 
 /* --- 2. Tiny helpers ------------------------------------- */
 .vs-mono-sm {
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   color: var(--muted);
 }
@@ -202,8 +202,11 @@
   gap: 12px;
   margin-bottom: 40px;
 }
+ .vs-product__stock {
+  display: none;
+ }
 .vs-mono-small {
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   color: var(--muted);
 }
@@ -218,6 +221,7 @@
   .vs-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+ 
 }
 
 @media (min-width: 1360px) {
@@ -280,7 +284,7 @@
 .vs-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -350,13 +354,13 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
   font-size: 12px;
 }
 
 .vs-product__title {
   margin: 0;
-  min-height: 2.6em;
+  /* min-height: 2.6em; */
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
@@ -364,6 +368,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-transform: capitalize;
 }
 .vs-product__desc {
   margin: 0;
@@ -378,7 +383,7 @@
 .vs-product__stock {
   margin: 0;
   min-height: 15px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
   font-size: 10px;
   color: var(--purple);
   display: inline-flex;
@@ -403,7 +408,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: Inter, sans-serif;
 }
 .vs-product__price strong {
   font-size: 15px;
@@ -417,7 +422,7 @@
   .vs-grid {
     gap: 10px;
   }
-
+ 
   .vs-product__body {
     padding: 9px 10px 5px;
   }
