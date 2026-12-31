@@ -2321,9 +2321,9 @@ form {
 }
 .vs-mono-sm {
   color: var(--muted);
-  font-family:
+  /* font-family:
     JetBrains Mono,
-    monospace;
+    monospace; */
   font-size: 11px;
 }
 .vs-primary {
@@ -2645,7 +2645,7 @@ form {
   margin-bottom: 10px;
   display: flex;
 }
-.vs-product__price {
+/* .vs-product__price {
   align-items: baseline;
   gap: 6px;
   font-family:
@@ -2659,7 +2659,7 @@ form {
 .vs-product__price s {
   color: var(--muted);
   font-size: 12px;
-}
+} */
 .vs-toast {
   z-index: 999;
   color: #fff;
@@ -4628,7 +4628,7 @@ h2 {
     padding: 14px;
   }
   .stat-value {
-    font-size: 20px;
+    font-size: 17px;
   }
   .stat-header {
     margin-bottom: 8px;

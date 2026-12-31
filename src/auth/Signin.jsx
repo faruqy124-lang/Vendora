@@ -2,23 +2,24 @@ import { Link, useNavigate } from "react-router";
 import logo from "../assets/logo.png";
 import "./Auth.css";
 import {
-  FaApple,
   FaArrowLeft,
   FaEye,
   FaEyeSlash,
-  FaGoogle,
   FaBicycle,
   FaCarSide,
   FaMotorcycle,
   FaShuttleVan,
   FaTruck,
+  FaGoogle,
+  FaApple,
 } from "react-icons/fa";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../services/Api";
 import { publishDataChange } from "../services/DataSync";
 import LeftContent from "./LeftContent";
 import { useAuth } from "../content/Auth.content";
-import { getApiErrorMessage, useToast } from "../components/ToastNotifications";
+import { useToast } from "../components/ToastNotifications";
+import SocialAuthComingSoonModal from "./SocialAuthComingSoonModal";
 
 const Signin = () => {
   const vehicleOptions = [
@@ -42,7 +43,19 @@ const Signin = () => {
   const [password, setpassword] = useState("");
 
   const [isloading, setisloading] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [socialProvider, setSocialProvider] = useState(null);
+  const closeSocialModal = useCallback(() => setSocialProvider(null), []);
+
+  useEffect(() => {
+    if (retryAfter <= 0) return undefined;
+    const timer = window.setTimeout(
+      () => setRetryAfter((seconds) => Math.max(0, seconds - 1)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
 
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -56,7 +69,7 @@ const Signin = () => {
       return;
     }
 
-    if (isloading) return; // Prevent multiple clicks while loading
+    if (isloading || retryAfter > 0) return; // Prevent repeat submissions while loading or rate limited
     setisloading(true);
 
     if (!firstName.trim()) {
@@ -104,8 +117,24 @@ const Signin = () => {
         });
       }, 1500);
     } catch (err) {
-      console.log("FAILED:", err.response?.status, err.response?.data);
-      showToast(getApiErrorMessage(err), "error");
+      if (!err.response) {
+        showToast(
+          "Network problem. Your account may have been created. Try logging in before signing up again.",
+          "error",
+        );
+        return;
+      }
+      if (err.response.status === 429) {
+        const retrySeconds = Number(err.response.data?.retryAfter);
+        setRetryAfter(
+          Number.isFinite(retrySeconds) && retrySeconds > 0
+            ? Math.ceil(retrySeconds)
+            : 900,
+        );
+        showToast("Too many attempts", "error");
+        return;
+      }
+      showToast(err.response.data?.message || "Failed to create account.", "error");
     } finally {
       setisloading(false);
     }
@@ -447,30 +476,40 @@ const Signin = () => {
                   </button>
                 </div>
 
-                {/* <div className="divider">
+                <div className="divider">
                   <span>Or with email</span>
                 </div>
 
                 <div className="social-group">
-                  <button className="btn-social" type="button">
-                    {<FaGoogle />}
-                    Google
+                  <button
+                    className="btn-social"
+                    type="button"
+                    onClick={() => setSocialProvider("google")}
+                  >
+                    <FaGoogle aria-hidden="true" />
+                    Continue with Google
                   </button>
-                  <button className="btn-social" type="button">
-                    {<FaApple />}
-                    Apple
+                  <button
+                    className="btn-social"
+                    type="button"
+                    onClick={() => setSocialProvider("apple")}
+                  >
+                    <FaApple aria-hidden="true" />
+                    Continue with Apple
                   </button>
-                </div> */}
+                </div>
 
                 {/* <!-- Submit Button --> */}
                 <button
                   type="submit"
                   key={role}
                   className="btn-submit animate-slide-down"
-                  disabled={isloading}
+                  disabled={isloading || retryAfter > 0}
                   id="btnSubmit"
                 >
-                  {isloading ? (
+                  {retryAfter > 0 ? (
+                    <span>Try again in {retryAfter}s</span>
+                  ) : isloading ? (
                     <>
                       <span className="spinner"></span>
                       {role === "user" && "Creating Account"}
@@ -494,6 +533,12 @@ const Signin = () => {
           </div>
         </div>
       </div>
+      {socialProvider && (
+        <SocialAuthComingSoonModal
+          provider={socialProvider}
+          onClose={closeSocialModal}
+        />
+      )}
     </>
   );
 };

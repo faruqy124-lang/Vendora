@@ -2645,7 +2645,7 @@ form {
   margin-bottom: 10px;
   display: flex;
 }
-.vs-product__price {
+/* .vs-product__price {
   align-items: baseline;
   gap: 6px;
   font-family:
@@ -2654,12 +2654,12 @@ form {
   display: flex;
 }
 .vs-product__price strong {
-  font-size: 17px;
+  font-size: 14px;
 }
 .vs-product__price s {
   color: var(--muted);
   font-size: 12px;
-}
+} */
 .vs-toast {
   z-index: 999;
   color: #fff;

@@ -695,7 +695,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <ProductEarnings />
+        {/* <ProductEarnings /> */}
 
         {/* Bottom Section (Recent Activity) */}
         <div className="panel activity-panel">

@@ -49,8 +49,10 @@ export const AuthProvider = ({ children }) => {
         setUser(res.data.data ?? null);
         setSessionChecked(true);
       })
-      .catch(() => {
-        setUser(null);
+      .catch((err) => {
+        if ([401, 403].includes(err.response?.status)) {
+          setUser(null);
+        }
         setSessionChecked(true);
       });
   }, [pathname]);

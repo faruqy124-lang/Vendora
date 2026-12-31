@@ -1,18 +1,37 @@
 import { Link, useNavigate } from "react-router";
 import logo from "../assets/logo.png";
 import "./Auth.css";
-import { FaApple, FaArrowLeft, FaEye, FaEyeSlash, FaGoogle } from "react-icons/fa";
-import { useState } from "react";
+import {
+  FaApple,
+  FaArrowLeft,
+  FaEye,
+  FaEyeSlash,
+  FaGoogle,
+} from "react-icons/fa";
+import { useState, useCallback, useEffect } from "react";
 import api from "../services/Api";
 import LeftContent from "./LeftContent";
 import { useAuth } from "../content/Auth.content";
-import { getApiErrorMessage, useToast } from "../components/ToastNotifications";
+import { useToast } from "../components/ToastNotifications";
+import SocialAuthComingSoonModal from "./SocialAuthComingSoonModal";
 
 const Login = ({ role }) => {
   const [email, setemail] = useState("");
   const [password, setpassword] = useState("");
   const [isloading, setisloading] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [socialProvider, setSocialProvider] = useState(null);
+  const closeSocialModal = useCallback(() => setSocialProvider(null), []);
+
+  useEffect(() => {
+    if (retryAfter <= 0) return undefined;
+    const timer = window.setTimeout(
+      () => setRetryAfter((seconds) => Math.max(0, seconds - 1)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
 
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -21,7 +40,7 @@ const Login = ({ role }) => {
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (isloading) return;
+    if (isloading || retryAfter > 0) return;
     setisloading(true);
 
     try {
@@ -54,9 +73,22 @@ const Login = ({ role }) => {
           },
         );
       }, 1500);
-    } catch (error) {
-      console.log(error);
-      showToast(getApiErrorMessage(error), "error");
+    } catch (err) {
+      if (!err.response) {
+        showToast("Network problem. Please check your connection and try again.", "error");
+        return;
+      }
+      if (err.response.status === 429) {
+        const retrySeconds = Number(err.response.data?.retryAfter);
+        setRetryAfter(
+          Number.isFinite(retrySeconds) && retrySeconds > 0
+            ? Math.ceil(retrySeconds)
+            : 900,
+        );
+        showToast("Too many attempts", "error");
+        return;
+      }
+      showToast(err.response.data?.message || "Login failed.", "error");
     } finally {
       setisloading(false); // button works again after an error
     }
@@ -144,7 +176,11 @@ const Login = ({ role }) => {
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword((prev) => !prev)} // <-- add this
                   >
-                  {showPassword ? <FaEyeSlash className="eye-icon" /> : <FaEye className="eye-icon" />}
+                    {showPassword ? (
+                      <FaEyeSlash className="eye-icon" />
+                    ) : (
+                      <FaEye className="eye-icon" />
+                    )}
                   </button>
                 </div>
 
@@ -154,13 +190,21 @@ const Login = ({ role }) => {
 
                 {/* <!-- Social Quick Logins --> */}
                 <div className="social-group">
-                  <button className="btn-social" type="button">
-                    {<FaGoogle />}
-                    Google
+                  <button
+                    className="btn-social"
+                    type="button"
+                    onClick={() => setSocialProvider("google")}
+                  >
+                    <FaGoogle aria-hidden="true" />
+                    Continue with Google
                   </button>
-                  <button className="btn-social" type="button">
-                    {<FaApple />}
-                    Apple
+                  <button
+                    className="btn-social"
+                    type="button"
+                    onClick={() => setSocialProvider("apple")}
+                  >
+                    <FaApple aria-hidden="true" />
+                    Continue with Apple
                   </button>
                 </div>
 
@@ -179,10 +223,12 @@ const Login = ({ role }) => {
                 <button
                   type="submit"
                   className="btn-submit"
-                  disabled={isloading}
+                  disabled={isloading || retryAfter > 0}
                   id="btnSubmit"
                 >
-                  {isloading ? (
+                  {retryAfter > 0 ? (
+                    <span>Try again in {retryAfter}s</span>
+                  ) : isloading ? (
                     <>
                       <span className="spinner"></span>
                       Logging in
@@ -201,6 +247,12 @@ const Login = ({ role }) => {
           </div>
         </div>
       </div>
+      {socialProvider && (
+        <SocialAuthComingSoonModal
+          provider={socialProvider}
+          onClose={closeSocialModal}
+        />
+      )}
     </>
   );
 };

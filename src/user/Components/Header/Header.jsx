@@ -23,6 +23,7 @@ const Header = () => {
           <div className="logoDash">
             <img src={logo} alt="Vendora Logo" className="logo" />
           </div>
+          {role !== "user"}
           <div className="input-setting">
             <FaSearch className="icon-search" />
             <input
